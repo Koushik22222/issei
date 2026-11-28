@@ -56,6 +56,7 @@ jobs:
             - 🎧 **Bluetooth Connect, Disconnect & Unpair Fix**: Fixed Tauri command bindings (`bt_set_connection`, `bt_unpair`), immediate `bluetooth-changed` UI sync, and multi-endpoint (A2DP + HFP) audio oneshot signaling.
             - 📶 **Wi-Fi Smooth Live Refresh & Connected SSID**: Fixed Control Deck subview live updates (`isWifiViewOpen()`), guarded concurrent scans, and synced `#deck-wifi-sub` (`mqFit`) and `Connected` labels immediately after connect/disconnect/join.
             - ⛈️ **Severe Thunderstorm Status Alert Style**: Matched the Island compact thunderstorm status alert (`#c-toast.t-storm`) to the Settings preview red danger triangle icon & badge while preserving compact pill dimensions.
+            - 📲 **Quick Share / Inex Drop Android Crash Fix**: Fixed `QuickShareEngine` generating raw non-ASCII `endpoint_id` bytes (always uses 4 ASCII alphanumeric characters now so Android Quick Share never crashes with an invalid endpoint ID length).
 
             ### 📦 Installation
             Download `Inex Island___VERSION___x64-setup.exe` below and run the installer.

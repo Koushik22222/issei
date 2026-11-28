@@ -169,7 +169,13 @@ impl QuickShareClient {
             v1: Some(V1Frame {
                 r#type: Some(v1_frame::FrameType::ConnectionRequest as i32),
                 connection_request: Some(ConnectionRequestFrame {
-                    endpoint_id: Some(std::str::from_utf8(&self.endpoint_id).unwrap_or("INEX").to_string()),
+                    endpoint_id: Some(
+                        std::str::from_utf8(&self.endpoint_id)
+                            .ok()
+                            .filter(|s| s.is_ascii() && s.len() == 4)
+                            .unwrap_or("INEX")
+                            .to_string(),
+                    ),
                     endpoint_name: Some(self.device_name.clone()),
                     endpoint_info: Some(self.endpoint_info_bytes()),
                     nonce: Some(nonce),

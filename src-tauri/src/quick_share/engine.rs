@@ -19,13 +19,25 @@ pub struct QuickShareEngine {
 
 static ENGINE: OnceLock<Arc<QuickShareEngine>> = OnceLock::new();
 
+const ENDPOINT_ID_ALPHABET: &[u8; 36] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+/// Generates a 4-character ASCII alphanumeric endpoint ID required by Android Nearby Connections.
+pub fn random_endpoint_id() -> [u8; 4] {
+    let mut raw = [0u8; 4];
+    rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut raw);
+    let mut out = [0u8; 4];
+    for (dst, byte) in out.iter_mut().zip(raw) {
+        *dst = ENDPOINT_ID_ALPHABET[(byte as usize) % ENDPOINT_ID_ALPHABET.len()];
+    }
+    out
+}
+
 pub fn get_engine() -> Arc<QuickShareEngine> {
     ENGINE
         .get_or_init(|| {
             let device_name = std::env::var("COMPUTERNAME")
                 .unwrap_or_else(|_| "QuickShare-PC".to_string());
-            let mut ep = [0u8; 4];
-            rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut ep);
+            let ep = random_endpoint_id();
             let downloads_dir = std::env::var("USERPROFILE")
                 .map(|p| PathBuf::from(p).join("Downloads"))
                 .unwrap_or_else(|_| PathBuf::from("C:\\Users\\Public\\Downloads"));
@@ -47,8 +59,7 @@ impl QuickShareEngine {
         let device_name = device_name.unwrap_or_else(|| {
             std::env::var("COMPUTERNAME").unwrap_or_else(|_| "QuickShare-PC".to_string())
         });
-        let mut ep = [0u8; 4];
-        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut ep);
+        let ep = random_endpoint_id();
         let downloads_dir = downloads_dir.unwrap_or_else(|| {
             std::env::var("USERPROFILE")
                 .map(|p| PathBuf::from(p).join("Downloads"))
@@ -254,6 +265,22 @@ fn collect_folder_recursive(dir: &Path, rel_parent: &str, out: &mut Vec<SendItem
                 let next_parent = format!("{}/{}", rel_parent, sub);
                 collect_folder_recursive(&p, &next_parent, out);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::random_endpoint_id;
+
+    #[test]
+    fn endpoint_id_is_always_four_ascii_alphanumeric_chars() {
+        for _ in 0..256 {
+            let ep = random_endpoint_id();
+            assert!(ep.iter().all(|b| b.is_ascii_alphanumeric()));
+            let s = std::str::from_utf8(&ep).expect("ASCII endpoint_id must be valid UTF-8");
+            assert_eq!(s.chars().count(), 4);
+            assert_eq!(s.len(), 4);
         }
     }
 }
