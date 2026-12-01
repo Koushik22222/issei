@@ -17,12 +17,12 @@ export const NAV: NavGroupTuple[] = [
     ['menu', 'Menu', 'ti-layout-grid', '#8e5cf5'],
     ['music', 'Music', 'ti-music', '#ff375f'],
     ['widgets', 'Widgets', 'ti-cloud', '#32ade6'],
+    ['notes', 'Quick Notes', 'ti-notes', '#ffb400'],
     ['animations', 'Animations', 'ti-sparkles', '#bf5af2']
   ]],
   ['Activities', [
     ['notifications', 'Notifications', 'ti-bell', '#5e5ce6'],
     ['sounds', 'Sound & Time', 'ti-volume', '#ff453a'],
-    ['connect', 'Connect', 'ti-bluetooth', '#30b0c7'],
     ['screentime', 'Screen time', 'ti-hourglass', '#ff9f0a']
   ]],
   ['App', [

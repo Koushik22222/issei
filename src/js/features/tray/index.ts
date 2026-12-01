@@ -91,6 +91,7 @@ export function openDeckTrayPane(): void {
   if (typeof window.closeDeckSub === 'function') window.closeDeckSub();
   bus.emit('prayer:close');
   bus.emit('weather:close-deck');
+  bus.emit('notes:close-deck');
   deckTrayHome = { parent: tray.parentNode, next: tray.nextSibling };
   deck.appendChild(tray);
   tray.classList.add('active', 'in-deck-tray');

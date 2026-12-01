@@ -1,5 +1,5 @@
 // Spotlight: search bar + scrollable list of installed browsers, mounted at the top of the deck's left column.
-import { detectInstalled, browserById, logoHtml, loadChoice, saveChoice, type BrowserInfo } from './browsers.js';
+import { detectInstalled, browserById, logoHtml, loadChoice, saveChoice, shouldEnableSpotlightScroll, type BrowserInfo } from './browsers.js';
 import { openInBrowser } from './search.js';
 import { goCompact } from '../../core/views.js';
 
@@ -22,7 +22,7 @@ function pickSelected(): void {
 function renderList(): void {
   if (!list) return;
   list.innerHTML = '';
-  list.classList.toggle('can-scroll', installed.length > 3);
+  list.classList.toggle('can-scroll', shouldEnableSpotlightScroll(installed.length));
   if (!installed.length) {
     const empty = document.createElement('div');
     empty.className = 'sp-empty';

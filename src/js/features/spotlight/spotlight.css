@@ -6,12 +6,24 @@
 .sp-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--menu-fg); font: inherit; font-size: 12px; }
 .sp-input::placeholder { color: var(--menu-fg-dim); }
 
-/* The scrollbar only appears when there are more browsers than fit. */
+/* Keep 1-2 browsers completely free of scrollbars; reveal a slim scrollbar when 3+ browsers exist. */
 .sp-list { flex: 1; min-height: 0; overflow-y: hidden; overflow-x: hidden; display: flex; flex-direction: column; gap: 1px; }
-.sp-list.can-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--menu-fg) 28%, transparent) transparent; }
-.sp-list.can-scroll::-webkit-scrollbar { width: 3px; }
+.sp-list.can-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--menu-fg) 18%, transparent) transparent;
+}
+.sp-list.can-scroll::-webkit-scrollbar { width: 2.5px; }
 .sp-list.can-scroll::-webkit-scrollbar-track { background: transparent; }
-.sp-list.can-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--menu-fg) 28%, transparent); border-radius: 2px; }
+.sp-list.can-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--menu-fg) 18%, transparent);
+  border-radius: 2px;
+}
+.sp-list.can-scroll:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--menu-fg) 32%, transparent);
+}
 .sp-row { flex: none; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 6px; border-radius: 8px; font-size: 12px; color: var(--menu-fg); cursor: pointer; user-select: none; }
 .sp-row:hover { background: color-mix(in srgb, var(--menu-fg) 8%, transparent); }
 .sp-row.sel { background: color-mix(in srgb, var(--sp-c) 18%, transparent); }

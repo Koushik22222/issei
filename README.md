@@ -8,7 +8,7 @@ Built with Tauri 2 and Rust.
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows)
 ![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=flat-square&logo=tauri)
 ![Rust](https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust)
-![Version](https://img.shields.io/badge/version-1.2.0-brightgreen?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.2.2-brightgreen?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
 
 <br/>
@@ -45,7 +45,7 @@ Built with Tauri 2 and Rust.
 - Biometric & lock screen animation: Scanning card animation that transitions into an "Unlocked" check on Windows session unlock.
 - File transfer toasts: Incoming file notifications, progress tracking, and transfer complete confirmations.
 - Wellness reminders: Water, eye-rest, and posture stretch reminder alerts.
-- Configurable sound effects: Individual audio toggle switches for power, Bluetooth, file transfer, and lock states.
+- Configurable sound effects: Individual audio toggle switches for power, Bluetooth, file transfer (both sending and receiving in Quick Share & P2P Link with a synthesized completion chime), and lock states.
 
 ### Control Menus
 
@@ -58,11 +58,12 @@ Two distinct layouts, switchable from Settings:
   - Configurable 7-slot quick action bar (Keep Awake, Mic Mute, Snip Tool, Calendar, Focus Timer, Clipboard, Lock PC, Settings, Calculator, Restart, Quick Notes).
 
 - **Control Deck**:
-  - Top header strip with system clock, weather status, compact monochrome battery gauge, and widget toggle.
-  - **Spotlight Search**: Fast web and URL search box with automatic local browser detection (Chrome, Edge, Firefox, Brave, Opera, Vivaldi), keyboard arrow navigation, and persistent browser selection.
+  - Top header strip with system clock, weather status, **Quick Notes** toggle, compact monochrome battery gauge, and widget toggle.
+  - **Spotlight Search**: Fast web and URL search box with automatic local browser detection (Chrome, Edge, Firefox, Brave, Opera, Vivaldi), clean scrollbar-free layout for 1–2 browsers with automatic slim horizontal scrolling when 3+ browsers are detected, keyboard arrow navigation, and persistent browser selection.
   - System performance card: CPU and RAM load rings, battery state, and disk space usage.
-  - Action tiles and sliders for network, Bluetooth, P2P transfer, volume, and brightness.
-  - Multi-tab **Widgets Deck**: Black-styled **Weather Deck** (sky solar arc + dark metric cards), Screen Time tracking overview, interactive world clock, speed test tool, notepad, and prayer times.
+  - Action tiles and sliders for network, Bluetooth, P2P transfer, volume, and brightness (with **Keep Awake** in the bottom quick-action row).
+  - **Quick Notes & Per-Note Screenshots**: Disk-backed markdown notes (`note.md`, `meta.json`, and per-note `shots/*.png`) with Windows Snip capture (`ms-screenclip:`) auto-attach, clipboard PNG paste (`Ctrl+V`), inline gallery thumbnails and lightbox preview, configurable Win32 global hotkey (`RegisterHotKey`), and a dedicated **Quick Notes** Settings tab.
+  - Multi-tab **Widgets Deck**: Black-styled **Weather Deck** (sky solar arc + dark metric cards with unified coordinate/cache sync), Screen Time tracking overview, interactive world clock, speed test tool, Quick Notes, and prayer times.
 
 ### Media & Audio
 
@@ -74,14 +75,15 @@ Two distinct layouts, switchable from Settings:
 
 ### Connectivity & File Transfer
 
-- **Inex Drop (Quick Share)**: Native Rust implementation of Google Nearby / Quick Share protocols using mDNS discovery, Bluetooth LE beacons, UKEY2 SHA-512 commitment verification, strict sequence-number replay protection, and encrypted peer-to-peer Wi-Fi channels. Compatible with Android and Windows Quick Share without third-party phone utilities.
-- **P2P Link**: Direct PC-to-PC WebRTC encrypted data channel connection. Establishes serverless connections via QR code image exchange (click to copy, `Ctrl+V` paste, or drag-and-drop).
+- **Inex Drop (Quick Share)**: Native Rust implementation of Google Nearby / Quick Share protocols using mDNS discovery, Bluetooth LE beacons, UKEY2 SHA-512 commitment verification, strict sequence-number replay protection, clean transfer disconnect handshakes (`request_safe_to_disconnect`), encrypted peer-to-peer Wi-Fi channels, and completion chimes on both send and receive. Compatible with Android and Windows Quick Share without third-party phone utilities.
+- **P2P Link**: Direct PC-to-PC WebRTC encrypted data channel connection with completion sound alerts on send and receive. Establishes serverless connections via QR code image exchange (click to copy, `Ctrl+V` paste, or drag-and-drop).
 - **File Tray**: Drag-and-drop file parking shelf on the island. Retains absolute file paths without duplication, enabling drag-out to desktop, file explorer, or apps. Includes color-coded file type icons (`.fico`) with extension badges for documents, media, archives, and code.
 
 ### Screen Time & Analytics
 
-- Local disk-backed Screen Time tracking engine in Rust.
-- Tracks active foreground application usage with 30-day rolling history and automatic pruning.
+- Local disk-backed Screen Time tracking engine in Rust with live midnight rollover (`00:00`) while running continuously.
+- Tracks active foreground application usage with 30-day rolling history, automatic pruning, and filtering of temporary installers, uninstallers, setup stubs, and `%TEMP%` paths in both live tracking and stored history.
+- Resolves desktop and UWP Store application icons (with cached path lookup).
 - Master toggle switch in Settings to disable/enable tracking at any time without data loss.
 - Summary display in Settings and Control Deck widgets.
 
@@ -105,11 +107,11 @@ Minimum system requirement: Windows 10 (version 1903+) or Windows 11 with WebVie
 
 ## Engineering Architecture & Performance
 
-Inex Island is engineered for minimal idle overhead (0% idle CPU, low WebView2 working-set footprint via `MEMORY_USAGE_TARGET_LEVEL_LOW` and working-set trimming) while preserving smooth native-feeling animations:
+Inex Island is engineered for minimal idle overhead (low idle CPU usage, disk-backed notes loaded on demand, and reduced WebView2 working-set footprint via `MEMORY_USAGE_TARGET_LEVEL_LOW` and working-set trimming) while preserving smooth native-feeling animations:
 
 - **Fixed-Size Click-Through Win32 Window**: Rather than resizing the HWND on every expand/collapse frame (which causes DWM flicker and lateral jitter), [`src-tauri/src/island_window.rs`](src-tauri/src/island_window.rs) positions the transparent overlay once via `SetWindowPos` and dynamically toggles `set_ignore_cursor_events` from a lightweight cursor hit-poller (`16ms` near the notch bounds, `70ms` elsewhere).
-- **Event-Driven over Polling**: Power state (`live.rs`), WMI display brightness (`brightness.rs`), Core Audio session mute/device switches (`audio_events.rs`), Windows SMTC media changes (`media.rs`), Wi-Fi & Bluetooth radios (`radios.rs`), and session lock/unlock events (`native_events.rs`) are pushed to the UI via OS callbacks. Hardware telemetry (`sys_stats.rs`) runs only when stats widgets are active, and WASAPI loopback FFT (`visualizer.rs`) starts paused and auto-suspends whenever audio pauses, Smart Mode fullscreen hides the island, or a non-visualizer view (like Control Deck or Glass Media Card) is active.
-- **Privacy & Local-First Storage**: Zero cloud telemetry. Settings stay in WebView2 `localStorage` (`inex.settings.v1`), Screen Time & app icon caches live in `%LOCALAPPDATA%`, external HTTP widget lookups are restricted in Rust (`webget.rs`) to an explicit HTTPS allowlist, and browser launches validate `http(s)://` URLs without shell interpolation.
+- **Event-Driven over Polling**: Power state (`live.rs`), WMI display brightness (`brightness.rs`), Core Audio session mute/device switches (`audio_events.rs`), Windows SMTC media changes (`media.rs`), Wi-Fi & Bluetooth radios (`radios.rs`), and Win32 hotkeys / session lock events (`native_events.rs`) are pushed to the UI via OS callbacks. Hardware telemetry (`sys_stats.rs`) runs only when stats widgets are active, and WASAPI loopback FFT (`visualizer.rs`) starts paused and auto-suspends whenever audio pauses, Smart Mode fullscreen hides the island, or a non-visualizer view (like Control Deck or Glass Media Card) is active.
+- **Privacy & Local-First Storage**: Zero cloud telemetry. Settings stay in WebView2 `localStorage` (`inex.settings.v1`), Quick Notes save locally as plain Markdown + PNG files, Screen Time & app icon caches live in `%LOCALAPPDATA%`, external HTTP widget lookups are restricted in Rust (`webget.rs`) to an explicit HTTPS allowlist, and browser launches validate `http(s)://` URLs without shell interpolation.
 
 For deeper component diagrams and module responsibilities, see [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
 
@@ -121,12 +123,12 @@ For deeper component diagrams and module responsibilities, see [ARCHITECTURE.md]
 inex-island/
 ├── styles-parts/       Modular CSS sheets, assembled into src/styles.css
 ├── scripts/            Style assembly (build-styles.mjs) and Playwright Golden UI harness
-├── tests/              Vitest unit test suite (settings, solar/prayer, currency, spotlight, clipboard)
+├── tests/              Vitest unit test suite (settings, solar/prayer, currency, spotlight, clipboard, notes, weather-sync)
 ├── src/
 │   ├── js/
 │   │   ├── core/       Strict TypeScript core (DOM utilities, typed EventBus, state store, Tauri bridge, views)
-│   │   ├── features/   Modular feature engines (animations, spotlight, media, media-glass, tray, controls, widgets, prayer, etc.)
-│   │   └── settings/   Modular Settings window pages, live previews, and state bindings
+│   │   ├── features/   Modular feature engines (animations, spotlight, media, media-glass, notes, tray, controls, widgets, prayer, etc.)
+│   │   └── settings/   Modular Settings window pages, Quick Notes manager, live previews, and state bindings
 │   ├── types/          Shared domain models and global window augmentation (.d.ts)
 │   ├── index.html      Island, Control Deck, and Notch markup
 │   ├── settings.html   Standalone Settings application window
@@ -138,17 +140,20 @@ inex-island/
     │   ├── main.rs     Tauri setup, command dispatch, window management, system tray
     │   ├── actions.rs  Power/snip/URL/quick actions
     │   ├── audio.rs    Core Audio session endpoints and device switcher
+    │   ├── audio_events.rs Core Audio endpoint/volume change notifications
     │   ├── bluetooth.rs Native Windows Bluetooth LE discovery and battery polling
     │   ├── brightness.rs WMI brightness controller
     │   ├── clipboard.rs Clipboard history watcher and DIB/file reader
     │   ├── island_window.rs Fixed window sizing, click-through hit-testing, and cursor probe
     │   ├── live.rs     System event listeners (power, radios, media)
     │   ├── media.rs    Windows SMTC media status, artwork, timeline & browser source detection
+    │   ├── native_events.rs Session lock/unlock events and Win32 global hotkey listener
+    │   ├── notes.rs    Disk-backed Quick Notes storage, screenshot management, and settings sync
     │   ├── radios.rs   Wi-Fi & Bluetooth adapter state control
-    │   ├── screentime.rs Local foreground process monitor and rolling history
+    │   ├── screentime.rs Local foreground process monitor, midnight rollover & rolling history
     │   ├── session_history.rs Native Windows Event Log (`wevtapi`) PC session reader
     │   ├── settings_win.rs Settings window lifecycle & sync
-    │   ├── sounds.rs   Synthesized status SFX and repeating alarm player
+    │   ├── sounds.rs   Synthesized status SFX, completion chime, and repeating alarm player
     │   ├── spotlight.rs Installed browser detection and browser-specific URL launcher
     │   ├── sys_stats.rs CPU, RAM, GPU, disk, battery, and network telemetry
     │   ├── visualizer.rs System output capture and 5-band FFT pipeline
@@ -199,8 +204,8 @@ npm run build
 ```
 
 The compiled release installers are generated in:
-- `src-tauri/target/release/bundle/nsis/Inex Island_1.2.0_x64-setup.exe`
-- `src-tauri/target/release/bundle/msi/Inex Island_1.2.0_x64_en-US.msi`
+- `src-tauri/target/release/bundle/nsis/Inex Island_1.2.2_x64-setup.exe`
+- `src-tauri/target/release/bundle/msi/Inex Island_1.2.2_x64_en-US.msi`
 
 ---
 

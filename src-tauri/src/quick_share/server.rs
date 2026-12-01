@@ -750,6 +750,9 @@ impl QuickShareServer {
                         }
                         if completed_files >= meta_files.len() {
                             println!("[Quick Share] All files received successfully!");
+                            let _ = send_server_disconnection(&mut socket, &mut channel, true, false).await;
+                            await_server_clean_disconnect(&mut socket, &mut channel).await;
+                            let _ = socket.shutdown().await;
                             break 'main;
                         }
                     }
@@ -937,6 +940,97 @@ fn spawn_consent_prompt(
     })
 }
 
+fn build_server_disconnection(request_safe: bool, ack_safe: bool) -> OfflineFrame {
+    OfflineFrame {
+        version: Some(offline_frame::Version::V1 as i32),
+        v1: Some(V1Frame {
+            r#type: Some(v1_frame::FrameType::Disconnection as i32),
+            disconnection: Some(connections::DisconnectionFrame {
+                request_safe_to_disconnect: Some(request_safe),
+                ack_safe_to_disconnect: Some(ack_safe),
+            }),
+            ..Default::default()
+        }),
+    }
+}
+
+async fn send_server_disconnection(
+    socket: &mut TcpStream,
+    channel: &mut SecureSessionChannel,
+    request_safe: bool,
+    ack_safe: bool,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let disc = build_server_disconnection(request_safe, ack_safe);
+    let enc = channel.encrypt_secure_message(&disc.encode_to_vec())?;
+    let mut out = Vec::with_capacity(4 + enc.len());
+    out.extend_from_slice(&(enc.len() as u32).to_be_bytes());
+    out.extend_from_slice(&enc);
+    socket.write_all(&out).await?;
+    let _ = socket.flush().await;
+    Ok(())
+}
+
+async fn await_server_clean_disconnect(socket: &mut TcpStream, channel: &mut SecureSessionChannel) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+    let mut len_buf = [0u8; 4];
+    loop {
+        let now = tokio::time::Instant::now();
+        if now >= deadline {
+            break;
+        }
+        let rem = deadline - now;
+        match tokio::time::timeout(rem, socket.read_exact(&mut len_buf)).await {
+            Ok(Ok(_)) => {
+                let n = u32::from_be_bytes(len_buf) as usize;
+                if n == 0 || n > 1024 * 1024 {
+                    break;
+                }
+                let mut payload = vec![0u8; n];
+                if socket.read_exact(&mut payload).await.is_err() {
+                    break;
+                }
+                let Ok(plain) = channel.decrypt_secure_message(&payload) else {
+                    break;
+                };
+                let Ok(frame) = OfflineFrame::decode(&plain[..]) else {
+                    continue;
+                };
+                let Some(v1) = frame.v1 else {
+                    continue;
+                };
+                if v1.r#type == Some(v1_frame::FrameType::Disconnection as i32) {
+                    if v1.disconnection.and_then(|d| d.request_safe_to_disconnect).unwrap_or(false) {
+                        let _ = send_server_disconnection(socket, channel, false, true).await;
+                    }
+                    break;
+                }
+                if v1.keep_alive.is_some() || v1.r#type == Some(v1_frame::FrameType::KeepAlive as i32) {
+                    let is_ack = v1.keep_alive.and_then(|k| k.ack).unwrap_or(false);
+                    if !is_ack {
+                        let ack = OfflineFrame {
+                            version: Some(offline_frame::Version::V1 as i32),
+                            v1: Some(V1Frame {
+                                r#type: Some(v1_frame::FrameType::KeepAlive as i32),
+                                keep_alive: Some(connections::KeepAliveFrame {
+                                    ack: Some(true),
+                                    ..Default::default()
+                                }),
+                                ..Default::default()
+                            }),
+                        };
+                        if let Ok(enc) = channel.encrypt_secure_message(&ack.encode_to_vec()) {
+                            let _ = socket.write_all(&(enc.len() as u32).to_be_bytes()).await;
+                            let _ = socket.write_all(&enc).await;
+                            let _ = socket.flush().await;
+                        }
+                    }
+                }
+            }
+            Ok(Err(_)) | Err(_) => break,
+        }
+    }
+}
+
 /// Cancel from our side: sharing-layer CANCEL frame, then a DISCONNECTION frame.
 async fn send_cancel_session(
     socket: &mut TcpStream,
@@ -951,21 +1045,7 @@ async fn send_cancel_session(
         }),
     };
     send_encrypted_payload_frame(socket, channel, id, &cancel.encode_to_vec()).await?;
-
-    let disc = OfflineFrame {
-        version: Some(offline_frame::Version::V1 as i32),
-        v1: Some(V1Frame {
-            r#type: Some(v1_frame::FrameType::Disconnection as i32),
-            disconnection: Some(connections::DisconnectionFrame::default()),
-            ..Default::default()
-        }),
-    };
-    let enc = channel.encrypt_secure_message(&disc.encode_to_vec())?;
-    let mut out = Vec::with_capacity(4 + enc.len());
-    out.extend_from_slice(&(enc.len() as u32).to_be_bytes());
-    out.extend_from_slice(&enc);
-    socket.write_all(&out).await?;
-    let _ = socket.flush().await;
+    send_server_disconnection(socket, channel, true, false).await?;
     Ok(())
 }
 
@@ -1082,5 +1162,13 @@ mod tests {
         assert_eq!(resolve_unique_path(&dir, "note.txt"), dir.join("note (1).txt"));
         assert_eq!(resolve_unique_path(&dir, "fresh.txt"), dir.join("fresh.txt"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn server_disconnection_sets_safe_disconnect_flag() {
+        let f = super::build_server_disconnection(true, false);
+        let d = f.v1.unwrap().disconnection.unwrap();
+        assert_eq!(d.request_safe_to_disconnect, Some(true));
+        assert_eq!(d.ack_safe_to_disconnect, Some(false));
     }
 }

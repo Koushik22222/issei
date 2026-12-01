@@ -11,6 +11,7 @@ mod locker_bridge;
 mod media;
 mod net;
 mod nexus_bridge;
+mod notes;
 mod privacy;
 mod radios;
 mod screentime;
@@ -264,6 +265,19 @@ fn main() {
             settings_win::restart_app,
             settings_win::settings_changed,
             settings_win::set_autostart,
+            notes::notes_list,
+            notes::notes_get,
+            notes::notes_save,
+            notes::notes_delete,
+            notes::notes_get_shot,
+            notes::notes_attach_image,
+            notes::notes_attach_clipboard,
+            notes::notes_remove_shot,
+            notes::notes_start_snip,
+            notes::notes_get_config,
+            notes::notes_choose_dir,
+            notes::notes_open_dir,
+            notes::notes_set_shortcut,
             bluetooth::get_bt_battery,
             bluetooth::get_bt_batteries,
             bluetooth::bt_discovery,

@@ -39,6 +39,7 @@ export const DEFAULTS: InexSettings = {
   prayer: { enabled: false, city: '', asrMethod: 'standard', masjidOverride: false,
     masjid: { fajr: '', dhuhr: '', asr: '', maghrib: '', isha: '' }, adhanSound: 'madinah', fullAdhan: true, alertLead: '0', alertRepeat: '0' },
   widgets: { enabled: true, left: 'weather', right: 'ram' },
+  notes: { enabled: true, shortcut: 'Ctrl+Alt+N', phoneSync: false },
   menu: {
     actionTiles: ['awake', 'snip', 'calendar', 'timer', 'clipboard', 'lock', 'settings']
   },

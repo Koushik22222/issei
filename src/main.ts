@@ -21,6 +21,7 @@ import { initSpotlight } from './js/features/spotlight/index.js';
 import { initCompanionAndWellness } from './js/features/pet-and-wellness/index.js';
 import { initWidgets } from './js/features/widgets/index.js';
 import { initPrayer } from './js/features/prayer/index.js';
+import { initNotes } from './js/features/notes/index.js';
 import { initAnimations } from './js/features/animations/index.js';
 import { initGlassMedia } from './js/features/media-glass/index.js';
 import { bus } from './js/core/bus.js';
@@ -50,6 +51,7 @@ initSpotlight();
 initCompanionAndWellness();
 initWidgets();
 initPrayer();
+initNotes();
 initAnimations();
 initGlassMedia();
 

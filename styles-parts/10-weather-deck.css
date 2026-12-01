@@ -7,7 +7,8 @@
 #view-control-deck.weather-open > .mx-body { display: none; }
 #view-control-deck.weather-open > #mx-weather-body { display: grid; }
 #view-control-deck.widgets-open > #mx-weather-body,
-#view-control-deck.tray-open > #mx-weather-body { display: none; }
+#view-control-deck.tray-open > #mx-weather-body,
+#view-control-deck.notes-open > #mx-weather-body { display: none; }
 
 #view-control-deck > #mx-weather-body {
   flex: 1; min-height: 0; max-height: 174px; width: 478px; min-width: 478px; margin-left: calc(50% - 239px);

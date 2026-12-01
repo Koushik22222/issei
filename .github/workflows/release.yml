@@ -53,10 +53,11 @@ jobs:
             ## Inex Island v__VERSION__
 
             ### ✨ What's New in v__VERSION__
-            - 🎧 **Bluetooth Connect, Disconnect & Unpair Fix**: Fixed Tauri command bindings (`bt_set_connection`, `bt_unpair`), immediate `bluetooth-changed` UI sync, and multi-endpoint (A2DP + HFP) audio oneshot signaling.
-            - 📶 **Wi-Fi Smooth Live Refresh & Connected SSID**: Fixed Control Deck subview live updates (`isWifiViewOpen()`), guarded concurrent scans, and synced `#deck-wifi-sub` (`mqFit`) and `Connected` labels immediately after connect/disconnect/join.
-            - ⛈️ **Severe Thunderstorm Status Alert Style**: Matched the Island compact thunderstorm status alert (`#c-toast.t-storm`) to the Settings preview red danger triangle icon & badge while preserving compact pill dimensions.
-            - 📲 **Quick Share / Inex Drop Android Crash Fix**: Fixed `QuickShareEngine` generating raw non-ASCII `endpoint_id` bytes (always uses 4 ASCII alphanumeric characters now so Android Quick Share never crashes with an invalid endpoint ID length).
+            - 📝 **Quick Notes (Disk-Backed + Screenshots + Hotkey)**: Replaced the basic notepad with disk-backed notes (`note.md`, `meta.json`, per-note `shots/*.png`), Windows Snip auto-attach (`ms-screenclip:`), clipboard PNG paste (`Ctrl+V`), configurable Win32 global shortcut, inline note deletion, and a dedicated **Quick Notes** Settings tab.
+            - 🎛️ **Control Deck Layout Polish**: Promoted **Quick Notes** to the top deck bar and placed **Keep Awake** in the bottom quick row.
+            - ⏱️ **Screen Time Midnight Rollover & Cleaner Filtering**: Rolls usage cleanly at midnight while the app stays open, filters temp installers/setup executables from live tracking & history, and resolves UWP Store app icons.
+            - 🔔 **Quick Share & P2P Completion Chime + Clean Disconnect**: Added `request_safe_to_disconnect` clean shutdown handshake for Quick Share and enabled a synthesized completion chime for both sending and receiving in Quick Share & P2P Link.
+            - 🔍 **Spotlight & Weather Refinements**: Auto-enables a slim browser scrollbar when 3+ browsers are installed, unifies weather cache/coordinate sync, and removes the unused legacy Connect Settings tab.
 
             ### 📦 Installation
             Download `Inex Island___VERSION___x64-setup.exe` below and run the installer.

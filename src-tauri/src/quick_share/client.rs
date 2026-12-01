@@ -669,13 +669,37 @@ impl QuickShareClient {
 
         // Gracefully notify phone that transfer is complete via official Google Nearby DISCONNECTION frame
         println!("[Quick Share] All files sent. Finalizing session with phone...");
-        let _ = send_disconnection(&mut socket, &mut channel).await;
-        // Wait briefly for the phone to process DISCONNECTION and close its socket
-        let mut probe = [0u8; 16];
-        let _ = tokio::time::timeout(Duration::from_millis(500), socket.read(&mut probe)).await;
+        let _ = send_disconnection_with_flags(&mut socket, &mut channel, true, false).await;
+        await_clean_disconnect(&mut socket, &mut channel, &mut ctl).await;
         let _ = socket.shutdown().await;
         println!("[Quick Share] Done.");
         Ok(())
+    }
+}
+
+async fn await_clean_disconnect(
+    socket: &mut TcpStream,
+    channel: &mut SecureSessionChannel,
+    ctl: &mut ControlReader,
+) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(4);
+    loop {
+        let now = tokio::time::Instant::now();
+        if now >= deadline {
+            break;
+        }
+        let rem = deadline - now;
+        match tokio::time::timeout(rem, read_frame(socket)).await {
+            Ok(Ok(raw)) => match ctl.handle_frame(socket, channel, raw).await {
+                Ok(Some(Event::Disconnect)) => {
+                    let _ = send_disconnection_with_flags(socket, channel, false, true).await;
+                    break;
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            },
+            Ok(Err(_)) | Err(_) => break,
+        }
     }
 }
 
@@ -1031,24 +1055,55 @@ async fn send_cancel(
     Ok(())
 }
 
-/// Sends an encrypted DISCONNECTION frame to immediately transition the receiver's UI to "Done".
-async fn send_disconnection(
-    socket: &mut TcpStream,
-    channel: &mut SecureSessionChannel,
-) -> Result<(), BoxErr> {
-    let disc = OfflineFrame {
+fn build_disconnection_frame(request_safe: bool, ack_safe: bool) -> OfflineFrame {
+    OfflineFrame {
         version: Some(offline_frame::Version::V1 as i32),
         v1: Some(V1Frame {
             r#type: Some(v1_frame::FrameType::Disconnection as i32),
             disconnection: Some(connections::DisconnectionFrame {
-                request_safe_to_disconnect: Some(false),
-                ack_safe_to_disconnect: Some(false),
+                request_safe_to_disconnect: Some(request_safe),
+                ack_safe_to_disconnect: Some(ack_safe),
             }),
             ..Default::default()
         }),
-    };
+    }
+}
+
+/// Sends an encrypted DISCONNECTION frame to cleanly complete the transfer handshake with the receiver.
+async fn send_disconnection_with_flags(
+    socket: &mut TcpStream,
+    channel: &mut SecureSessionChannel,
+    request_safe: bool,
+    ack_safe: bool,
+) -> Result<(), BoxErr> {
+    let disc = build_disconnection_frame(request_safe, ack_safe);
     let enc = channel.encrypt_secure_message(&disc.encode_to_vec())?;
     write_frame(socket, &enc).await?;
     let _ = socket.flush().await;
     Ok(())
+}
+
+async fn send_disconnection(
+    socket: &mut TcpStream,
+    channel: &mut SecureSessionChannel,
+) -> Result<(), BoxErr> {
+    send_disconnection_with_flags(socket, channel, true, false).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clean_disconnection_requests_safe_disconnect_for_phone_completion() {
+        let f = build_disconnection_frame(true, false);
+        let d = f.v1.unwrap().disconnection.unwrap();
+        assert_eq!(d.request_safe_to_disconnect, Some(true));
+        assert_eq!(d.ack_safe_to_disconnect, Some(false));
+
+        let ack = build_disconnection_frame(false, true);
+        let ack_d = ack.v1.unwrap().disconnection.unwrap();
+        assert_eq!(ack_d.request_safe_to_disconnect, Some(false));
+        assert_eq!(ack_d.ack_safe_to_disconnect, Some(true));
+    }
 }

@@ -752,7 +752,7 @@ mod tests {
     fn write_files_with_image_sets_bitmap_format() {
         use windows::Win32::System::DataExchange::{IsClipboardFormatAvailable, OpenClipboard, CloseClipboard};
         use windows::Win32::Foundation::HWND;
-        let shot = Path::new(r"C:\Users\inrwx\Pictures\Screenshots\Screenshot 2026-11-19 233638.png");
+        let shot = Path::new(r"C:\Users\Demo\Pictures\Screenshots\sample.png");
         if shot.is_file() {
             let paths = vec![shot.to_string_lossy().to_string()];
             let ok = imp::write_files(&paths);

@@ -151,6 +151,51 @@ export const weather: WeatherState = {
   code: 0, isDay: true, precip: 0, rain: 0
 };
 
+export const WX_CACHE_TTL_MS = 10 * 60 * 1000;
+
+export function wxCoordKey(loc: Pick<WeatherLocation, 'lat' | 'lon'>): string {
+  return `${Number(loc.lat).toFixed(3)},${Number(loc.lon).toFixed(3)}`;
+}
+
+export function syncWeatherFromCurrent(params: {
+  temp: number | null;
+  code: number;
+  isDay: boolean;
+  precip: number;
+  rain: number;
+  unit: string;
+  loc: WeatherLocation;
+  syncDeckData?: boolean;
+}): void {
+  const { temp, code, isDay, precip, rain, unit, loc, syncDeckData } = params;
+  if (typeof temp !== 'number' || !isFinite(temp)) return;
+  const ck = wxCoordKey(loc);
+  const wx = wxResolve(code, isDay, precip, rain);
+  weather.code = code;
+  weather.isDay = isDay;
+  weather.precip = precip;
+  weather.rain = rain;
+  weather.text = `${Math.round(temp)}°${unit}`;
+  weather.iconSvg = wx.svg;
+  weather.condition = wx.text;
+  weather.place = loc.city || weather.place || '';
+  weather.key = `${ck}|${unit}`;
+  weather.at = Date.now();
+
+  if (syncDeckData && wxd.data && wxd.data.unit === unit && wxd.data.locKey === ck) {
+    wxd.data.temp = temp;
+    wxd.data.code = code;
+    wxd.data.isDay = isDay;
+    wxd.data.precip = precip;
+    wxd.data.rain = rain;
+    wxd.at = weather.at;
+  }
+
+  updateClocks();
+  renderWidgets();
+  if (wxd.open && wxd.built) wxdRender();
+}
+
 export function getActiveWeatherIcon(): string {
   return weather.iconSvg || W_ICONS.sun;
 }
@@ -528,18 +573,18 @@ export async function refreshWeather(): Promise<void> {
       renderWidgets();
       return;
     }
-    const ck = `${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`;
+    const ck = wxCoordKey(loc);
     const key = `${ck}|${unit}`;
-    if (weather.text && weather.key === key && Date.now() - weather.at < 20 * 60 * 1000) return;
+    if (weather.text && weather.key === key && Date.now() - weather.at < WX_CACHE_TTL_MS) return;
     weather.key = key;
     weather.at = Date.now();
 
-    let tempStr = '';
+    let tempVal: number | null = null;
     let code = 0;
     let isDay = true;
     let windKmh = 0;
-    weather.precip = 0;
-    weather.rain = 0;
+    let precip = 0;
+    let rain = 0;
 
     try {
       const unitParam = unit === 'F' ? '&temperature_unit=fahrenheit' : '';
@@ -548,34 +593,32 @@ export async function refreshWeather(): Promise<void> {
         const wData = await wRes.json();
         const tVal = wData?.current?.temperature_2m;
         if (typeof tVal === 'number') {
-          tempStr = `${Math.round(tVal)}°${unit}`;
+          tempVal = tVal;
           code = wData.current.weather_code ?? 0;
-          weather.code = code;
           isDay = wData.current.is_day === 1;
-          weather.isDay = isDay;
           windKmh = +wData.current.wind_speed_10m || 0;
-          weather.precip = +wData.current.precipitation || 0;
-          weather.rain = (+wData.current.rain || 0) + (+wData.current.showers || 0);
+          precip = +wData.current.precipitation || 0;
+          rain = (+wData.current.rain || 0) + (+wData.current.showers || 0);
         }
       }
     } catch (err) {
       console.warn('Weather fetch failed:', err);
     }
 
-    if (!tempStr) {
+    if (tempVal === null) {
       try {
         const r = await wxFetch(`https://wttr.in/${ck}?format=j1`);
         if (r.ok) {
           const cur = (await r.json())?.current_condition?.[0];
           const val = cur ? (unit === 'F' ? cur.temp_F : cur.temp_C) : undefined;
-          if (val !== undefined) tempStr = `${Math.round(+val)}°${unit}`;
+          if (val !== undefined && isFinite(+val)) tempVal = +val;
         }
       } catch (err) {
         console.warn('Fallback weather fetch failed:', err);
       }
     }
 
-    if (!tempStr) {
+    if (tempVal === null) {
       weather.text = '';
       weather.condition = 'Offline';
       weather.at = 0;
@@ -585,13 +628,16 @@ export async function refreshWeather(): Promise<void> {
       return;
     }
 
-    const wx = wxResolve(code, isDay, weather.precip, weather.rain);
-    weather.text = tempStr;
-    weather.iconSvg = wx.svg;
-    weather.condition = wx.text;
-    weather.place = loc.city || '';
-    updateClocks();
-    renderWidgets();
+    syncWeatherFromCurrent({
+      temp: tempVal,
+      code,
+      isDay,
+      precip,
+      rain,
+      unit,
+      loc,
+      syncDeckData: true,
+    });
     weatherCheckAlerts(loc, code, windKmh).catch((err) => console.warn('Weather check alert rejected:', err));
   } finally {
     weather.busy = false;
@@ -1602,12 +1648,12 @@ export async function wxdFetchOnce(force?: boolean): Promise<void> {
   try {
     const loc = await detectLocation();
     if (!loc) return;
-    const lk = (+loc.lat).toFixed(2) + ',' + (+loc.lon).toFixed(2);
+    const lk = wxCoordKey(loc);
     if (wxd.data && wxd.data.locKey && wxd.data.locKey !== lk) {
       wxdDropData();
       if (wxd.built) wxdClearView();
     }
-    if (!force && wxd.data && wxd.data.unit === unit && wxd.data.rises && wxd.data.days && wxd.data.locKey === lk && Date.now() - wxd.at < 10 * 60 * 1000) return;
+    if (!force && wxd.data && wxd.data.unit === unit && wxd.data.rises && wxd.data.days && wxd.data.locKey === lk && Date.now() - wxd.at < WX_CACHE_TTL_MS) return;
     const f = unit === 'F';
     const uf = f ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '&wind_speed_unit=kmh';
     const u1 = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon +
@@ -1647,6 +1693,18 @@ export async function wxdFetchOnce(force?: boolean): Promise<void> {
       aqi: (j2Cur && typeof j2Cur.us_aqi === 'number') ? Math.round(j2Cur.us_aqi) : null
     };
     wxd.at = Date.now();
+    if (wxd.data.temp !== null) {
+      syncWeatherFromCurrent({
+        temp: wxd.data.temp,
+        code: wxd.data.code,
+        isDay: wxd.data.isDay,
+        precip: wxd.data.precip,
+        rain: wxd.data.rain,
+        unit,
+        loc,
+        syncDeckData: false,
+      });
+    }
   } catch {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       wxd.data = null;

@@ -75,6 +75,7 @@ export function wgSetTab(name: string): void {
   if (!deck) return;
   const w = name === 'widgets';
   bus.emit('prayer:close');
+  bus.emit('notes:close-deck');
   if (w) {
     closeDeckTrayPane();
     if (typeof window.closeDeckSub === 'function') window.closeDeckSub();
@@ -980,6 +981,7 @@ export function initWidgets(): void {
   wgCurTint();
   wgSpeedRestore();
   applyScreenTimeSetting();
+  bus.on('widgets:close-deck', () => wgSetTab('controls'));
   bus.on<string>('view:change', (viewId) => {
     if (viewId === 'view-control-deck' && wgStOn() && Date.now() - wgStFetchedAt > 15_000) {
       void wgRefreshScreenTime(true);

@@ -33,6 +33,8 @@ extern "system" {
     fn AddClipboardFormatListener(hwnd: isize) -> i32;
     #[allow(dead_code)]
     fn RemoveClipboardFormatListener(hwnd: isize) -> i32;
+    fn RegisterHotKey(hwnd: HWND, id: i32, fs_modifiers: u32, vk: u32) -> i32;
+    fn UnregisterHotKey(hwnd: HWND, id: i32) -> i32;
     fn SetWinEventHook(
         event_min: u32,
         event_max: u32,
@@ -67,6 +69,8 @@ const WTS_SESSION_UNLOCK: usize = 0x8;
 const NOTIFY_FOR_THIS_SESSION: u32 = 0;
 
 const WM_CLIPBOARDUPDATE: u32 = 0x031D;
+const WM_HOTKEY: u32 = 0x0312;
+const NOTES_HOTKEY_ID: i32 = 1;
 const WM_POWERBROADCAST: u32 = 0x0218;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x000A;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x0012;
@@ -151,6 +155,15 @@ unsafe extern "system" fn main_window_subclass(
             if let Ok(guard) = GLOBAL_APP.lock() {
                 if let Some(ref app) = *guard {
                     let _ = app.emit("clipboard-copied", ());
+                }
+            }
+        }
+        WM_HOTKEY => {
+            if wparam.0 == NOTES_HOTKEY_ID as usize {
+                if let Ok(guard) = GLOBAL_APP.lock() {
+                    if let Some(ref app) = *guard {
+                        let _ = app.emit("notes-shortcut", ());
+                    }
                 }
             }
         }
@@ -317,6 +330,10 @@ fn attach_main_window_subclass(app: &AppHandle) -> bool {
                 }
                 if ok.as_bool() {
                     ATTACHED_SUBCLASS.store(true, Ordering::Relaxed);
+                    let sc = crate::notes::active_shortcut();
+                    if let Some((mods, vk)) = parse_shortcut(&sc) {
+                        let _ = RegisterHotKey(hwnd, NOTES_HOTKEY_ID, mods, vk);
+                    }
                     return true;
                 }
             }
@@ -405,4 +422,108 @@ pub fn setup_native_events(app: AppHandle) {
             }
         }
     });
+}
+
+pub fn parse_shortcut(spec: &str) -> Option<(u32, u32)> {
+    const MOD_ALT: u32 = 0x0001;
+    const MOD_CONTROL: u32 = 0x0002;
+    const MOD_SHIFT: u32 = 0x0004;
+    const MOD_WIN: u32 = 0x0008;
+    const MOD_NOREPEAT: u32 = 0x4000;
+
+    let mut mods = MOD_NOREPEAT;
+    let mut vk: Option<u32> = None;
+
+    for raw in spec.split('+') {
+        let tok = raw.trim().to_ascii_uppercase();
+        if tok.is_empty() {
+            continue;
+        }
+        match tok.as_str() {
+            "CTRL" | "CONTROL" => mods |= MOD_CONTROL,
+            "ALT" => mods |= MOD_ALT,
+            "SHIFT" => mods |= MOD_SHIFT,
+            "WIN" | "META" | "SUPER" => mods |= MOD_WIN,
+            "SPACE" => vk = Some(0x20),
+            "ENTER" | "RETURN" => vk = Some(0x0D),
+            "TAB" => vk = Some(0x09),
+            "INSERT" | "INS" => vk = Some(0x2D),
+            "DELETE" | "DEL" => vk = Some(0x2E),
+            s if s.len() == 1 => {
+                let b = s.as_bytes()[0];
+                if b.is_ascii_uppercase() || b.is_ascii_digit() {
+                    vk = Some(b as u32);
+                } else {
+                    return None;
+                }
+            }
+            s if s.starts_with('F') => {
+                if let Ok(n) = s[1..].parse::<u32>() {
+                    if (1..=12).contains(&n) {
+                        vk = Some(0x6F + n);
+                    } else {
+                        return None;
+                    }
+                } else {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+
+    let key = vk?;
+    if (mods & (MOD_ALT | MOD_CONTROL | MOD_SHIFT | MOD_WIN)) == 0 {
+        return None;
+    }
+    Some((mods, key))
+}
+
+pub fn set_notes_hotkey(app: &AppHandle, spec: &str) -> bool {
+    let Some((mods, vk)) = parse_shortcut(spec) else {
+        return false;
+    };
+    let Some(window) = app.get_webview_window("main") else {
+        return false;
+    };
+    let Ok(raw) = window.hwnd() else {
+        return false;
+    };
+    let hwnd_val = raw.0 as isize;
+    let (tx, rx) = std::sync::mpsc::channel::<bool>();
+    if app
+        .run_on_main_thread(move || unsafe {
+            let hwnd = HWND(hwnd_val as _);
+            let _ = UnregisterHotKey(hwnd, NOTES_HOTKEY_ID);
+            let ok = RegisterHotKey(hwnd, NOTES_HOTKEY_ID, mods, vk) != 0;
+            let _ = tx.send(ok);
+        })
+        .is_err()
+    {
+        return false;
+    }
+    rx.recv_timeout(std::time::Duration::from_secs(2))
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_shortcut;
+
+    #[test]
+    fn parses_standard_note_shortcuts() {
+        let (m1, k1) = parse_shortcut("Ctrl+Alt+N").unwrap();
+        assert_eq!(k1, b'N' as u32);
+        assert_ne!(m1, 0);
+
+        let (_, k2) = parse_shortcut("Ctrl+Shift+Space").unwrap();
+        assert_eq!(k2, 0x20);
+
+        let (_, k3) = parse_shortcut("Alt+F9").unwrap();
+        assert_eq!(k3, 0x70 + 8);
+
+        // Bare key without modifier is rejected for global hotkeys
+        assert!(parse_shortcut("N").is_none());
+        assert!(parse_shortcut("").is_none());
+    }
 }

@@ -1,5 +1,6 @@
 // App Startup, Live Settings Sync, Weather Timer & Pixel Snap Core Module
 import { appState } from './state.js';
+import { bus } from './bus.js';
 import { invokeTauri } from './tauri.js';
 import { KEY, loadSettings, saveSettings, onSettings, applyTheme, menuSurface } from './settings.js';
 import { island } from './dom.js';
@@ -130,6 +131,7 @@ export function applySettings(): void {
   refreshWeather();
   syncEq();
   refreshMedia();
+  bus.emit('settings:updated');
 }
 
 export function scheduleApplySettings(): void {

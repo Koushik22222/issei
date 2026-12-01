@@ -93,6 +93,39 @@ function installTauriMockScript(settingsOverride = null) {
       }
     };
 
+    const MOCK_SHOT_1 =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAFCAYAAAB4ka1VAAAAH0lEQVR42mP8z8AARAzEAcZGRkYGBgYGJgYGBoYBAQBb+QMDV3kJ/QAAAABJRU5ErkJggg==';
+    const MOCK_NOTES = [
+      {
+        id: 'n_1',
+        title: 'Launch checklist',
+        text: 'Ship Inex Island 1.2\n- verify Quick Notes disk path\n- Ctrl+V screenshot paste automatically saves inside note folder',
+        pin: true,
+        color: 0,
+        updated_at_ms: FIXED_MS - 30 * 60 * 1000,
+        shots: ['shot_1.png', 'shot_2.png'],
+      },
+      {
+        id: 'n_2',
+        title: 'Wi-Fi password',
+        text: 'Guest network: inex-guest-24\nChange before Friday.',
+        pin: false,
+        color: 2,
+        updated_at_ms: FIXED_MS - 26 * 3600 * 1000,
+        shots: [],
+      },
+    ];
+    const summarizeNotes = () => MOCK_NOTES.map((n) => ({
+      id: n.id,
+      title: n.title,
+      preview: n.text.split('\n').find((l) => l.trim()) || '',
+      pin: n.pin,
+      color: n.color,
+      updated_at_ms: n.updated_at_ms,
+      shot_count: n.shots.length,
+      char_count: n.text.length,
+    }));
+
     window.__TAURI__ = {
       core: {
         invoke: async (cmd, args) => {
@@ -115,6 +148,12 @@ function installTauriMockScript(settingsOverride = null) {
               return { playing: false, title: '', artist: '', app: '', position: 0, duration: 0 };
             case 'get_installed_browsers':
               return [{ id: 'msedge', name: 'Microsoft Edge' }, { id: 'chrome', name: 'Google Chrome' }];
+            case 'spotlight_detect_browsers':
+              return [
+                { id: 'chrome', path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' },
+                { id: 'edge', path: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' },
+                { id: 'firefox', path: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe' }
+              ];
             case 'get_screen_time_summary':
               return {
                 trackingEnabled: true,
@@ -132,6 +171,35 @@ function installTauriMockScript(settingsOverride = null) {
               return true;
             case 'get_weather_cache':
               return null;
+            case 'notes_list':
+              return summarizeNotes();
+            case 'notes_get':
+              return MOCK_NOTES.find((n) => n.id === args?.id) || MOCK_NOTES[0];
+            case 'notes_get_shot':
+              return MOCK_SHOT_1;
+            case 'notes_get_config':
+              return { dir: 'C:\\Users\\Demo\\AppData\\Local\\com.inex.island\\notes', default_dir: 'C:\\Users\\Demo\\AppData\\Local\\com.inex.island\\notes', shortcut: 'Ctrl+Alt+N' };
+            case 'notes_save': {
+              const target = MOCK_NOTES.find((n) => n.id === args?.id);
+              if (target) {
+                target.title = args.title ?? target.title;
+                target.text = args.text ?? target.text;
+                target.pin = Boolean(args.pin);
+                target.color = Number(args.color || 0);
+                return target;
+              }
+              const created = {
+                id: 'n_' + (MOCK_NOTES.length + 1),
+                title: args?.title || '',
+                text: args?.text || '',
+                pin: Boolean(args?.pin),
+                color: Number(args?.color || 0),
+                updated_at_ms: FIXED_MS,
+                shots: [],
+              };
+              MOCK_NOTES.unshift(created);
+              return created;
+            }
             case 'set_island_hit':
             case 'set_settings_glass':
             case 'save_settings_file':
@@ -243,6 +311,14 @@ async function run() {
       await page.screenshot({ path: p2 });
       saved.push('02_deck_menu.png');
 
+      const spotlightScroll = await page.evaluate(() => ({
+        rows: document.querySelectorAll('#deck-spotlight .sp-row').length,
+        canScroll: document.querySelector('#deck-spotlight .sp-list')?.classList.contains('can-scroll') ?? false,
+      }));
+      if (spotlightScroll.rows !== 3 || !spotlightScroll.canScroll) {
+        errors.push(`interaction: spotlight 3-browser scroll check failed (${JSON.stringify(spotlightScroll)})`);
+      }
+
       // Runtime UI interaction harness assertions (Control Deck tabs & theme consistency)
       await page.click('#mx-tab-widgets');
       await page.waitForTimeout(150);
@@ -261,6 +337,19 @@ async function run() {
       if (!controlsRestored) {
         errors.push('interaction: #mx-tab-controls click did not restore controls tab');
       }
+
+      // Open Full-Deck Quick Notes
+      await page.click('#deck-notes-btn');
+      await page.waitForTimeout(250);
+      const deckNotesOpen = await page.evaluate(() =>
+        document.getElementById('view-control-deck')?.classList.contains('notes-open') ?? false,
+      );
+      if (!deckNotesOpen) {
+        errors.push('interaction: #deck-notes-btn click did not open Quick Notes');
+      }
+      const p6 = join(outDir, '06_deck_notes.png');
+      await page.screenshot({ path: p6 });
+      saved.push('06_deck_notes.png');
 
       await ctx.close();
     }
@@ -288,6 +377,16 @@ async function run() {
       const p3 = join(outDir, '03_classic_menu.png');
       await page.screenshot({ path: p3 });
       saved.push('03_classic_menu.png');
+
+      // Open Classic Quick Notes
+      await page.evaluate(() => {
+        if (typeof window.switchView === 'function') window.switchView('view-notepad', 'state-sub', 316, 240);
+      });
+      await page.waitForTimeout(350);
+      const p7 = join(outDir, '07_classic_notes.png');
+      await page.screenshot({ path: p7 });
+      saved.push('07_classic_notes.png');
+
       await ctx.close();
     }
 
@@ -308,6 +407,19 @@ async function run() {
       const p5 = join(outDir, '05_settings_screentime.png');
       await page.screenshot({ path: p5 });
       saved.push('05_settings_screentime.png');
+
+      await page.click('.nv[data-id="notes"]');
+      await page.waitForTimeout(300);
+      const p8 = join(outDir, '08_settings_notes.png');
+      await page.screenshot({ path: p8 });
+      saved.push('08_settings_notes.png');
+
+      await page.click('[data-note-open="n_1"]');
+      await page.waitForTimeout(250);
+      const p9 = join(outDir, '09_settings_note_detail.png');
+      await page.screenshot({ path: p9 });
+      saved.push('09_settings_note_detail.png');
+
       await ctx.close();
     }
 

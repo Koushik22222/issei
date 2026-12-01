@@ -15,6 +15,7 @@ const IDLE_LIMIT_MS: u32 = 120_000; // 2 min without mouse/keyboard = idle
 
 static TOTAL_SECS: AtomicU64 = AtomicU64::new(0);
 static CUR_APP: Mutex<Option<String>> = Mutex::new(None);
+static CURRENT_DATE: Mutex<Option<String>> = Mutex::new(None);
 static LAST_INSTANT: Mutex<Option<Instant>> = Mutex::new(None);
 static ENABLED: AtomicBool = AtomicBool::new(true);
 
@@ -35,10 +36,47 @@ fn history_path() -> std::path::PathBuf {
     crate::startup::data_dir().join("screentime_30d.json")
 }
 
+fn paths_cache_path() -> std::path::PathBuf {
+    crate::startup::data_dir().join("screentime_paths.json")
+}
+
+fn load_saved_paths() {
+    let Ok(bytes) = std::fs::read(paths_cache_path()) else {
+        return;
+    };
+    let Ok(map) = serde_json::from_slice::<HashMap<String, String>>(&bytes) else {
+        return;
+    };
+    let mut g = paths_lock();
+    for (k, v) in map {
+        if !k.is_empty() && !v.is_empty() {
+            g.entry(k).or_insert(v);
+        }
+    }
+}
+
+fn save_cached_paths() {
+    let snapshot: HashMap<String, String> = paths_lock().clone();
+    if snapshot.is_empty() {
+        return;
+    }
+    if let Ok(json) = serde_json::to_vec(&snapshot) {
+        let _ = std::fs::write(paths_cache_path(), json);
+    }
+}
+
+pub(crate) fn sanitize_day_apps(days: &mut [DayTime]) {
+    for d in days {
+        d.apps
+            .retain(|a| !ignored(&a.exe) && !denied(&a.exe) && !junk_name(&a.exe));
+    }
+}
+
 fn read_disk_history() -> Vec<DayTime> {
     let path = history_path();
     if let Ok(bytes) = std::fs::read(&path) {
-        if let Ok(days) = serde_json::from_slice::<Vec<DayTime>>(&bytes) {
+        if let Ok(mut days) = serde_json::from_slice::<Vec<DayTime>>(&bytes) {
+            sanitize_day_apps(&mut days);
             return days;
         }
     }
@@ -71,6 +109,7 @@ pub fn save() {
     accrue();
     let today_data = compute_screen_time_today();
     let _ = sync_and_prune(today_data);
+    save_cached_paths();
 }
 
 // ---------------------------------------------------------------- Windows bits
@@ -387,9 +426,16 @@ fn is_real_window(hwnd: isize) -> bool {
     }
 }
 
+fn under_temp(path: &str) -> bool {
+    let l = path.to_lowercase().replace('/', "\\");
+    l.contains("\\appdata\\local\\temp\\")
+        || l.contains("\\windows\\temp\\")
+        || l.starts_with("c:\\temp\\")
+}
+
 fn track_name(path: &str) -> Option<String> {
-    if under_windows(path) {
-        return None; // Drop C:\Windows\**
+    if under_windows(path) || under_temp(path) {
+        return None; // Drop C:\Windows\** and temporary installer directories
     }
     let name = file_name_lc(path);
     if name.is_empty() || ignored(&name) || denied(&name) || junk_name(&name) {
@@ -413,16 +459,28 @@ fn foreground_exe() -> Option<String> {
     None
 }
 
-// Background hosts, brokers, daemons, overlays and helper tools: never an app the user "uses".
+// Background hosts, brokers, daemons, overlays, installers, and helper tools: never an app the user "uses".
 fn junk_name(exe: &str) -> bool {
     let n = exe.to_lowercase();
     n.ends_with("host.exe")
         || n.ends_with("broker.exe")
+        || n.ends_with(".tmp")
+        || n.contains(".tmp.")
+        || n.starts_with("unins")
+        || n.starts_with("_iu")
+        || n.starts_with("au_")
+        || n == "un.exe"
+        || n == "msiexec.exe"
+        || n == "smartscreen.exe"
+        || n == "feedbackhub.exe"
+        || n == "pilotshubapp.exe"
+        || n == "windowsapp.exe"
         || [
             "experience", "overlay", "daemon", "powertoys", "cmdpal", "quicklook",
             "applicationframehost", "phoneexperiencehost", "systemsettings", "textinputhost",
             "searchhost", "startmenuexperiencehost", "runtimebroker", "widgets",
             "crashpad", "updater", "helper", "taskmgr", "snippingtool", "dwm",
+            "setup", "installer", "uninstall",
         ]
         .iter()
         .any(|k| n.contains(k))
@@ -521,7 +579,55 @@ fn get_open_taskbar_apps() -> std::collections::HashSet<String> {
     std::collections::HashSet::new()
 }
 
+fn rollover_for_date(
+    now_date: &str,
+    tracked_date: &mut Option<String>,
+    total: &AtomicU64,
+    apps: &mut HashMap<String, u64>,
+) -> Option<DayTime> {
+    match tracked_date.as_deref() {
+        None => {
+            *tracked_date = Some(now_date.to_string());
+            None
+        }
+        Some(prev) if prev == now_date => None,
+        Some(prev) => {
+            let prev_date = prev.to_string();
+            let prev_total = total.swap(0, Ordering::Relaxed);
+            let mut prev_apps: Vec<AppTime> = apps
+                .drain()
+                .filter(|(exe, secs)| *secs >= MIN_SECS && !ignored(exe) && !denied(exe) && !junk_name(exe))
+                .map(|(exe, secs)| AppTime {
+                    name: pretty(&exe),
+                    exe,
+                    secs,
+                })
+                .collect();
+            prev_apps.sort_by_key(|a| std::cmp::Reverse(a.secs));
+            *tracked_date = Some(now_date.to_string());
+            Some(DayTime {
+                date: prev_date,
+                total: prev_total,
+                apps: prev_apps,
+            })
+        }
+    }
+}
+
+fn flush_midnight_rollover() {
+    let now_date = today();
+    let rolled_prev = {
+        let mut date_g = CURRENT_DATE.lock().unwrap_or_else(|e| e.into_inner());
+        let mut apps_g = apps_lock();
+        rollover_for_date(&now_date, &mut date_g, &TOTAL_SECS, &mut apps_g)
+    };
+    if let Some(prev_day) = rolled_prev {
+        let _ = sync_and_prune(prev_day);
+    }
+}
+
 fn accrue() {
+    flush_midnight_rollover();
     if !ENABLED.load(Ordering::Relaxed) {
         let mut last_g = LAST_INSTANT.lock().unwrap_or_else(|e| e.into_inner());
         *last_g = Some(Instant::now());
@@ -572,14 +678,21 @@ pub fn start() {
         }
     }
 
-    // Restore today's accumulated times from disk log if present (avoids reset on restart)
+    // Restore saved exe paths + today's accumulated times from disk log if present
+    load_saved_paths();
     let t_str = today();
+    {
+        let mut date_g = CURRENT_DATE.lock().unwrap_or_else(|e| e.into_inner());
+        *date_g = Some(t_str.clone());
+    }
     let disk_days = read_disk_history();
     if let Some(today_record) = disk_days.iter().find(|d| d.date == t_str) {
         TOTAL_SECS.store(today_record.total, Ordering::Relaxed);
         let mut apps = apps_lock();
         for app in &today_record.apps {
-            apps.entry(app.exe.clone()).or_insert(app.secs);
+            if !ignored(&app.exe) && !denied(&app.exe) && !junk_name(&app.exe) {
+                apps.entry(app.exe.clone()).or_insert(app.secs);
+            }
         }
     }
 
@@ -784,7 +897,7 @@ fn png_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&crc32(&body).to_be_bytes());
 }
 
-fn png_rgba(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
+pub(crate) fn png_rgba(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
     let row = (w as usize) * 4;
     let mut raw = Vec::with_capacity((row + 1) * h as usize);
     for y in 0..h as usize {
@@ -917,11 +1030,100 @@ fn find_app_path(exe: &str) -> Option<String> {
             }
         }
     }
+    // Check common user/system installation folders (up to 2 levels deep for Squirrel/Electron/Programs)
+    for root_var in ["LOCALAPPDATA", "APPDATA", "ProgramFiles", "ProgramFiles(x86)"] {
+        let Some(base) = std::env::var_os(root_var) else {
+            continue;
+        };
+        let base_path = std::path::PathBuf::from(base);
+        let candidates = [
+            base_path.join("Programs"),
+            base_path,
+        ];
+        for dir in &candidates {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                continue;
+            };
+            for ent in entries.flatten() {
+                let p = ent.path();
+                if !p.is_dir() {
+                    continue;
+                }
+                let direct = p.join(exe);
+                if direct.is_file() {
+                    return Some(direct.to_string_lossy().into_owned());
+                }
+                let app_sub = p.join("Application").join(exe);
+                if app_sub.is_file() {
+                    return Some(app_sub.to_string_lossy().into_owned());
+                }
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn find_uwp_asset_png(exe_path: &str) -> Option<Vec<u8>> {
+    let lower = exe_path.to_ascii_lowercase();
+    if !lower.contains("\\windowsapps\\") {
+        return None;
+    }
+    let mut cur = std::path::Path::new(exe_path).parent();
+    for _ in 0..3 {
+        let dir = cur?;
+        if dir.join("AppxManifest.xml").is_file() {
+            let assets = dir.join("Assets");
+            let search_dir = if assets.is_dir() { assets } else { dir.to_path_buf() };
+            let Ok(entries) = std::fs::read_dir(&search_dir) else {
+                return None;
+            };
+            let mut pngs: Vec<std::path::PathBuf> = entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.is_file()
+                        && p.extension()
+                            .and_then(|e| e.to_str())
+                            .map(|e| e.eq_ignore_ascii_case("png"))
+                            .unwrap_or(false)
+                })
+                .collect();
+            pngs.sort_by_key(|p| {
+                let name = p
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if name.contains("44x44") && name.contains("scale-200") {
+                    0
+                } else if name.contains("44x44") || name.contains("applist") {
+                    1
+                } else if name.contains("logo") && !name.contains("splash") && !name.contains("wide") {
+                    2
+                } else {
+                    3
+                }
+            });
+            for cand in pngs {
+                if let Ok(bytes) = std::fs::read(&cand) {
+                    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) && bytes.len() <= 256 * 1024 {
+                        return Some(bytes);
+                    }
+                }
+            }
+            return None;
+        }
+        cur = dir.parent();
+    }
     None
 }
 
 #[cfg(target_os = "windows")]
 fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
+    if let Some(uwp) = find_uwp_asset_png(path) {
+        return Some(uwp);
+    }
     use std::os::windows::ffi::OsStrExt;
     let wide: Vec<u16> = std::ffi::OsStr::new(path).encode_wide().chain(std::iter::once(0)).collect();
     unsafe {
@@ -1030,12 +1232,49 @@ mod tests {
     }
 
     #[test]
-    fn track_name_drops_windows_system_binaries_and_accepts_user_apps() {
+    fn track_name_drops_windows_system_binaries_installers_and_temp_paths() {
         assert_eq!(track_name(r"C:\Windows\explorer.exe"), None);
         assert_eq!(track_name(r"C:\Windows\System32\svchost.exe"), None);
+        assert_eq!(track_name(r"C:\Users\Demo\AppData\Local\Temp\au_.tmp"), None);
+        assert_eq!(track_name(r"C:\Users\Demo\AppData\Local\Temp\nsq12.exe"), None);
+        assert_eq!(track_name(r"C:\Users\Demo\Downloads\Inex Island_1.2.1_x64-setup.exe"), None);
+        assert_eq!(track_name(r"C:\Program Files\App\unins000.exe"), None);
         assert_eq!(
             track_name(r"C:\Users\Demo\AppData\Roaming\Spotify\Spotify.exe"),
             Some("spotify.exe".to_string())
         );
+        assert_eq!(
+            track_name(r"C:\Users\Demo\AppData\Local\Programs\Obsidian\Obsidian.exe"),
+            Some("obsidian.exe".to_string())
+        );
+    }
+
+    #[test]
+    fn midnight_rollover_flushes_previous_day_and_resets_counters() {
+        use std::collections::HashMap;
+        use std::sync::atomic::{AtomicU64, Ordering};
+
+        let mut tracked_date = Some("2026-12-01".to_string());
+        let total = AtomicU64::new(3600);
+        let mut apps = HashMap::new();
+        apps.insert("code.exe".to_string(), 2400);
+        apps.insert("spotify.exe".to_string(), 1200);
+
+        // Same day -> no rollover
+        assert!(super::rollover_for_date("2026-12-01", &mut tracked_date, &total, &mut apps).is_none());
+        assert_eq!(total.load(Ordering::Relaxed), 3600);
+        assert_eq!(apps.len(), 2);
+
+        // Midnight crossed -> flushes Dec 1 snapshot and resets live state cleanly for Dec 2
+        let flushed = super::rollover_for_date("2026-12-02", &mut tracked_date, &total, &mut apps)
+            .expect("midnight date change must emit previous day snapshot");
+        assert_eq!(flushed.date, "2026-12-01");
+        assert_eq!(flushed.total, 3600);
+        assert_eq!(flushed.apps.len(), 2);
+        assert_eq!(flushed.apps[0].exe, "code.exe");
+
+        assert_eq!(tracked_date.as_deref(), Some("2026-12-02"));
+        assert_eq!(total.load(Ordering::Relaxed), 0);
+        assert!(apps.is_empty());
     }
 }

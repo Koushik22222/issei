@@ -136,52 +136,7 @@
 /* calendar needs 6 week rows: a little taller than the other sub menus */
 .island.state-sub.is-cal { height: 246px; }
 
-/* Notepad Styles */
-.notepad-body {
-  padding: 4px 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-}
-.notepad-body textarea {
-  width: 100%;
-  height: 125px;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: #f1f5f9;
-  font-family: inherit;
-  font-size: 11px;
-  line-height: 1.45;
-  resize: none;
-  outline: none;
-  box-sizing: border-box;
-}
-.notepad-body textarea:focus {
-  border-color: rgba(255, 255, 255, 0.28);
-}
-.notepad-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10px;
-  color: var(--muted);
-}
-.btn-note-copy {
-  background: var(--color-tile-bg);
-  border: 1px solid rgba(150, 150, 160, 0.25);
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 10px;
-  font-weight: 600;
-  color: inherit;
-  cursor: pointer;
-}
-.btn-note-copy:hover {
-  background: rgba(150, 150, 160, 0.2);
-}
+/* Notepad Styles are in src/js/features/notes/notes.css */
 
 /* Clipboard History Styles */
 .clipboard-body {

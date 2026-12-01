@@ -10,6 +10,7 @@ import { getSavedLocation, resolvePrayerLocation, updatePrayerCityUI, resetMasji
 import { refreshTilePicker } from './js/settings/tiles.js';
 import { renderScreenTimeData } from './js/settings/screentime.js';
 import { buildPages, commitWeatherCity, skinName } from './js/settings/pages.js';
+import { initNotesSettingsPage, loadNotesTabData, closeNotesDetail } from './js/settings/notes.js';
 import { playStagePreview, stopStagePreviews } from './js/settings/stage-preview.js';
 
 registerCommitHooks({
@@ -87,6 +88,8 @@ function renderAll(): void {
   setTitle();
   if (curTab === 'screentime') {
     renderScreenTimeData();
+  } else if (curTab === 'notes') {
+    void loadNotesTabData(true);
   }
 }
 
@@ -144,6 +147,10 @@ function go(id: string | undefined): void {
   document.querySelectorAll<HTMLElement>('.nv').forEach((n) => n.classList.toggle('on', n.dataset.id === id));
   if (id === 'screentime') {
     renderScreenTimeData();
+  } else if (id === 'notes') {
+    void loadNotesTabData(true);
+  } else {
+    closeNotesDetail();
   }
 }
 
@@ -577,6 +584,7 @@ try {
 
 renderAll();
 initEvents();
+initNotesSettingsPage();
 setInterval(refreshPreviews, 15000);
 if (S.prayer?.enabled && !getSavedLocation()) {
   resolvePrayerLocation().then((loc) => {

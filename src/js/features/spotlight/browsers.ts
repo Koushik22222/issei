@@ -18,6 +18,12 @@ export const BROWSERS: BrowserInfo[] = [
   { id: 'vivaldi', name: 'Vivaldi', color: '#EF3939' }
 ];
 
+export const SPOTLIGHT_VISIBLE_ROWS = 2;
+
+export function shouldEnableSpotlightScroll(installedCount: number): boolean {
+  return installedCount > SPOTLIGHT_VISIBLE_ROWS;
+}
+
 export function browserById(id: string): BrowserInfo | null {
   return BROWSERS.find((b) => b.id === id) || null;
 }

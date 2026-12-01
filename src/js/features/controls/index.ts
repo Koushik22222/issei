@@ -6,7 +6,7 @@ import { invokeTauri } from '../../core/tauri.js';
 import { goCompact, switchView, reportIslandSize, ISLAND_WIN_W } from '../../core/views.js';
 import { syncDeckBtTileIcon, refreshBtCaption, loadBtList } from '../bluetooth/index.js';
 import { loadWifiList } from '../wifi/index.js';
-import { suspendFocusTimer, renderCalendarGrid, focusNotepad } from '../timer/index.js';
+import { suspendFocusTimer, renderCalendarGrid } from '../timer/index.js';
 import { openAlarmView } from '../alarm/index.js';
 import { openClipboardView, closeClipboardView } from '../clipboard/index.js';
 import { openDropView, openDeckDrop, syncDropRail, refreshDropUI, openP2PView, openQsView, currentOffer, inTransfer, getDropMode, toggleInexDrop } from '../file-transfer/index.js';
@@ -192,8 +192,10 @@ export async function toggleKeepAwake(): Promise<void> {
 
 export function syncAwakeUi(): void {
   const title = awakeState ? 'Keep screen awake: ON' : 'Keep screen awake: off';
-  ['act-awake', 'deck-awake-btn'].forEach((id) => {
-    const el = document.getElementById(id);
+  [
+    document.getElementById('act-awake'),
+    document.querySelector<HTMLElement>('#deck-quick-row .mx-q[data-action="awake"]')
+  ].forEach((el) => {
     if (!el) return;
     el.classList.toggle('active', awakeState);
     el.title = title;
@@ -201,7 +203,7 @@ export function syncAwakeUi(): void {
 }
 
 export const DEFAULT_ACTION_TILES = ['awake', 'snip', 'calendar', 'timer', 'clipboard', 'lock', 'settings'];
-export const DECK_ACTIVE_TILES = ['notepad', 'clipboard', 'timer', 'calendar', 'snip'];
+export const DECK_ACTIVE_TILES = ['awake', 'clipboard', 'timer', 'calendar', 'snip'];
 
 export function getActiveQuickTiles(): string[] {
   const SET = loadSettings();
@@ -290,7 +292,7 @@ export function renderQuickActionTiles(): void {
     } else if (id === 'notepad') {
       btn.addEventListener('click', () => {
         switchView('view-notepad', 'state-sub', 316, 240);
-        focusNotepad();
+        bus.emit('notes:open-classic');
       });
     } else if (id === 'drop') {
       btn.addEventListener('click', () => {
@@ -444,11 +446,13 @@ export function mountP2PBarItems(slot: HTMLElement): void {
   slot.appendChild(wrap);
 }
 
-const DECK_QUICK_VIEW: Record<string, string> = { 'view-notepad': 'notepad', 'view-clipboard': 'clipboard', 'view-timer': 'timer', 'view-calendar': 'calendar' };
+const DECK_QUICK_VIEW: Record<string, string> = { 'view-clipboard': 'clipboard', 'view-timer': 'timer', 'view-calendar': 'calendar' };
 function syncDeckQuickActive(viewId: string | null): void {
   const act = viewId ? DECK_QUICK_VIEW[viewId] : null;
   document.querySelectorAll('#deck-quick-row .mx-q').forEach((b) => {
-    b.classList.toggle('active', !!act && (b as HTMLElement).dataset.action === act);
+    const bAct = (b as HTMLElement).dataset.action;
+    if (bAct === 'awake') return;
+    b.classList.toggle('active', !!act && bAct === act);
   });
 }
 
@@ -490,6 +494,7 @@ export function openDeckSub(viewId: string, title?: string, from?: string): void
   if ((viewId === 'view-bt' && appState.btPresent === false) || (viewId === 'view-wifi' && appState.wifiPresent === false)) return;
   bus.emit('prayer:close');
   bus.emit('weather:close-deck');
+  bus.emit('notes:close-deck');
   closeDeckTrayPane();
   closeDeckSub();
   const src = document.getElementById(viewId);
@@ -544,7 +549,6 @@ export function openDeckSub(viewId: string, title?: string, from?: string): void
   }
   if (viewId === 'view-tray') updateTrayUI();
   if (viewId === 'view-calendar') renderCalendarGrid();
-  if (viewId === 'view-notepad') focusNotepad();
   if (viewId === 'view-clipboard') openClipboardView();
   if (viewId === 'view-alarm') openAlarmView();
   if (viewId === 'view-inexdrop') void refreshDropUI();
@@ -666,9 +670,6 @@ export function initControls(): void {
     else openDeckTrayView(false);
   });
 
-  document.getElementById('deck-awake-btn')?.addEventListener('click', () => {
-    void toggleKeepAwake();
-  });
   document.getElementById('deck-lock-btn')?.addEventListener('click', () => {
     invokeTauri('lock_screen');
   });
@@ -679,7 +680,7 @@ export function initControls(): void {
   document.querySelectorAll('#deck-quick-row .mx-q').forEach((btn) => {
     btn.addEventListener('click', () => {
       const act = (btn as HTMLElement).dataset.action;
-      if (act === 'notepad') openDeckSub('view-notepad', 'Quick Notes', 'bottom');
+      if (act === 'awake') void toggleKeepAwake();
       else if (act === 'clipboard') openDeckSub('view-clipboard', 'Clipboard', 'bottom');
       else if (act === 'timer') openDeckSub('view-timer', 'Focus Timer', 'bottom');
       else if (act === 'snip') {

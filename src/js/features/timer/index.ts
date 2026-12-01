@@ -401,24 +401,6 @@ export function calShift(n: number): void {
   renderCalendarGrid(n > 0 ? 'next' : 'prev');
 }
 
-// ==================== NOTEPAD ====================
-export function updateNoteCount(len: number): void {
-  const noteCharCount = $('notepad-char-count');
-  if (noteCharCount) noteCharCount.textContent = `${len} character${len === 1 ? '' : 's'}`;
-}
-
-export function focusNotepad(): void {
-  const noteArea = $('notepad-textarea') as HTMLTextAreaElement | null;
-  if (noteArea) {
-    appState.keepOpen = true;
-    invokeTauri('focus_island');
-    setTimeout(() => {
-      noteArea.focus();
-      appState.keepOpen = false;
-    }, 80);
-  }
-}
-
 export function initTimer(): void {
   $('btn-timer-toggle')?.addEventListener('click', function (this: HTMLElement) {
     appState.timerRunning = !appState.timerRunning;
@@ -517,49 +499,6 @@ export function initTimer(): void {
     calWheelAt = t;
     calShift(we.deltaY > 0 ? 1 : -1);
   }, { passive: false });
-
-  // Notepad
-  const noteArea = $('notepad-textarea') as HTMLTextAreaElement | null;
-  if (noteArea) {
-    const saved = localStorage.getItem('inex.island.notes') || '';
-    noteArea.value = saved;
-    updateNoteCount(saved.length);
-    noteArea.addEventListener('input', (e) => {
-      const val = (e.target as HTMLTextAreaElement).value;
-      try {
-        localStorage.setItem('inex.island.notes', val);
-      } catch (err) {
-        console.warn('Storage operation failed in notepad:', err);
-      }
-      updateNoteCount(val.length);
-    });
-  }
-
-  $('btn-notepad-clear')?.addEventListener('click', () => {
-    if (noteArea) {
-      noteArea.value = '';
-      try {
-        localStorage.setItem('inex.island.notes', '');
-      } catch (err) {
-        console.warn('Storage operation failed in notepad:', err);
-      }
-      updateNoteCount(0);
-      bus.emit('toast:show', { kind: 'unlock', text: 'Notes cleared', ms: 1200 });
-    }
-  });
-
-  $('btn-notepad-copy')?.addEventListener('click', async () => {
-    if (!noteArea || !noteArea.value) {
-      bus.emit('toast:show', { kind: 'snip', text: 'Note is empty', ms: 1200 });
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(noteArea.value);
-      bus.emit('toast:show', { kind: 'snip', text: 'Copied to clipboard', ms: 1200 });
-    } catch {
-      bus.emit('toast:show', { kind: 'snip', text: 'Select all & Ctrl+C', ms: 1500 });
-    }
-  });
 
   // Timer live controls
   ['tl-glass', 'tl-mini-glass'].forEach((id) => {

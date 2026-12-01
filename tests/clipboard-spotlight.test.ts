@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clipFileName, clipHashString, clipPathKey } from '../src/js/features/clipboard/index.js';
 import { SEARCH_URL, resolveTarget } from '../src/js/features/spotlight/search.js';
-import { browserById } from '../src/js/features/spotlight/browsers.js';
+import { browserById, shouldEnableSpotlightScroll } from '../src/js/features/spotlight/browsers.js';
 
 describe('clipboard key normalization and spotlight URL resolution', () => {
   it('normalizes Windows/POSIX paths and extracts filenames', () => {
@@ -26,6 +26,15 @@ describe('clipboard key normalization and spotlight URL resolution', () => {
     expect(resolveTarget('example.com/docs?q=1')).toBe('https://example.com/docs?q=1');
     expect(resolveTarget('rust cargo test')).toBe(`${SEARCH_URL}rust%20cargo%20test`);
     expect(browserById('edge')?.name).toBe('Edge');
+    expect(browserById('firefox')?.name).toBe('Firefox');
     expect(browserById('unknown-browser')).toBeNull();
+  });
+
+  it('enables Spotlight browser list scrolling only when more than 2 browsers are installed', () => {
+    expect(shouldEnableSpotlightScroll(0)).toBe(false);
+    expect(shouldEnableSpotlightScroll(1)).toBe(false);
+    expect(shouldEnableSpotlightScroll(2)).toBe(false);
+    expect(shouldEnableSpotlightScroll(3)).toBe(true);
+    expect(shouldEnableSpotlightScroll(6)).toBe(true);
   });
 });

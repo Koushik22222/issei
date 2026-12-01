@@ -2,6 +2,27 @@
 
 All notable changes to Inex Island are documented in this file.
 
+## [1.2.2] - 2026-12-01
+
+### Added
+- **Disk-Backed Quick Notes (`src-tauri/src/notes.rs`, `src/js/features/notes/`, `src/js/settings/notes.ts`)**:
+  - Replaced the simple in-memory notepad with disk-backed notes stored in `<LOCALAPPDATA>/InexIsland/notes/<id>/` (`note.md`, `meta.json`, `shots/*.png`) so idle RAM remains near zero.
+  - Added per-note screenshot capture (`ms-screenclip:` auto-attach) with an active snip capture hover lock (`appState.snipCapturing`), clipboard PNG paste (`Ctrl+V`), inline gallery thumbnails + lightbox preview with per-shot delete/clear, and inline note row deletion.
+  - Added a dedicated **Quick Notes** tab in Settings with markdown note browsing, screenshot previews, directory path configuration, and configurable global Win32 hotkey (`RegisterHotKey` / `WM_HOTKEY` in `native_events.rs`).
+- **Control Deck Quick Action Layout**: Promoted **Quick Notes** (`#deck-notes-btn`) into the Control Deck top bar and moved **Keep Awake** into the bottom quick-action row.
+
+### Changed & Fixed
+- **Screen Time Midnight Rollover & App Filtering (`src-tauri/src/screentime.rs`)**:
+  - Added live midnight rollover detection (`flush_midnight_rollover()`) so daily counters and app usage roll cleanly at 00:00 without requiring an app restart.
+  - Excluded temporary installers, uninstallers, setup stubs (`.tmp`, `unins*`, `*setup*`, `*installer*`, `msiexec.exe`, `feedbackhub.exe`, `windowsapp.exe`), and `%TEMP%` paths in both live tracking and persisted day history (`sanitize_day_apps`).
+  - Persisted executable paths (`screentime_paths.json`) and added common install-folder + UWP Store asset (`find_uwp_asset_png()`) icon resolution.
+- **Quick Share Completion Handshake & File Transfer Chime (`quick_share/`, `sounds.rs`, `file-transfer/`)**:
+  - Implemented explicit `request_safe_to_disconnect` + clean socket shutdown waits (`await_clean_disconnect` / `await_server_clean_disconnect`) in Quick Share client/server transfers.
+  - Replaced `transfer.wav` with a synthesized warm two-tone chime (`generate_transfer_complete_wav()`) and enabled completion chimes for both **send** and **receive** in Quick Share and P2P Link.
+- **Spotlight Browser Scrollbar**: Automatically enables a slim `2.5px` horizontal scrollbar when 3 or more browsers are installed (`shouldEnableSpotlightScroll`), keeping 1–2 browser setups scrollbar-free without clipping Firefox/extra browsers.
+- **Weather Sync Consistency**: Unified weather coordinate keys (`wxCoordKey`), 10-minute cache TTL (`WX_CACHE_TTL_MS`), and immediate resync (`syncWeatherFromCurrent`) across Settings and Deck.
+- **Settings Cleanup**: Removed the unused legacy `Connect` Settings tab and updated static fallback metadata.
+
 ## [1.2.1] - 2026-11-28
 
 ### Fixed

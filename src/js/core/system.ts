@@ -570,10 +570,10 @@ export function initSystemPolling(): void {
       clearTimeout(_leaveT);
     });
     island.addEventListener('mouseleave', () => {
-      if (appState.keepOpen) return;
+      if (appState.keepOpen || appState.snipCapturing) return;
       clearTimeout(_leaveT);
       _leaveT = setTimeout(() => {
-        if (appState.keepOpen || (island?.matches(':hover') && !_pointerOutside)) return;
+        if (appState.keepOpen || appState.snipCapturing || (island?.matches(':hover') && !_pointerOutside)) return;
         if (appState.currentView !== 'view-compact') {
           goCompact();
         }

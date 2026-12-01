@@ -141,9 +141,6 @@ export function showP2PToast(icon: string, title: string, ms?: number): void {
 
 export function playP2PSound(category: string, kind: string): void {
   bus.emit('sound:play', { category, kind });
-  if (typeof window.playStatusSound === 'function') {
-    try { window.playStatusSound(category, kind); } catch { /* ignore */ }
-  }
 }
 
 export function waitCandidatesGathered(pc: RTCPeerConnection, maxWaitMs = 4500): Promise<void> {
@@ -1003,6 +1000,7 @@ export async function streamFiles(peerId: string): Promise<void> {
     return;
   }
   entry.send = null;
+  playP2PSound('transfer', 'transfer');
   appState.trayFiles = appState.trayFiles.filter((t) => !s.files.includes(t));
   bus.emit('tray:update');
   refreshTransferUI();

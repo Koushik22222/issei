@@ -1,4 +1,15 @@
 fn synthesize_wav_notes(duration_secs: f32, decay_rate: f32, notes: &[(f32, f32, f32)]) -> Vec<u8> {
+    synthesize_wav_custom(duration_secs, decay_rate, 0.014, 0.16, 0.0, notes)
+}
+
+fn synthesize_wav_custom(
+    duration_secs: f32,
+    decay_rate: f32,
+    attack_secs: f32,
+    overtone_mix: f32,
+    sub_mix: f32,
+    notes: &[(f32, f32, f32)],
+) -> Vec<u8> {
     let sample_rate: u32 = 44100;
     let total_samples = ((sample_rate as f32 * duration_secs) as usize).max(1);
     let mut pcm: Vec<i16> = vec![0; total_samples];
@@ -7,12 +18,14 @@ fn synthesize_wav_notes(duration_secs: f32, decay_rate: f32, notes: &[(f32, f32,
         let start_sample = (delay * sample_rate as f32) as usize;
         for (i, slot) in pcm.iter_mut().enumerate().take(total_samples).skip(start_sample) {
             let t = (i - start_sample) as f32 / sample_rate as f32;
-            // Warm Material/Android-like soft transient + gentle 2nd harmonic body
-            let attack = (t / 0.014).min(1.0);
+            let raw_att = (t / attack_secs).min(1.0);
+            // Smooth raised-cosine attack removes any crisp initial click
+            let attack = 0.5 - 0.5 * (std::f32::consts::PI * raw_att).cos();
             let decay = (-t * decay_rate).exp();
             let fundamental = (2.0 * std::f32::consts::PI * freq * t).sin();
-            let overtone = (4.0 * std::f32::consts::PI * freq * t).sin() * 0.16 * (-t * decay_rate * 2.2).exp();
-            let sample = (fundamental + overtone) * vol * attack * decay;
+            let overtone = (4.0 * std::f32::consts::PI * freq * t).sin() * overtone_mix * (-t * decay_rate * 2.4).exp();
+            let sub = (std::f32::consts::PI * freq * t).sin() * sub_mix * (-t * decay_rate * 1.4).exp();
+            let sample = (fundamental + overtone + sub) * vol * attack * decay;
             let val = (sample * 32767.0) as i32;
             *slot = slot.saturating_add(val as i16);
         }
@@ -39,6 +52,22 @@ fn synthesize_wav_notes(duration_secs: f32, decay_rate: f32, notes: &[(f32, f32,
         wav.extend_from_slice(&s.to_le_bytes());
     }
     wav
+}
+
+fn generate_transfer_complete_wav() -> Vec<u8> {
+    synthesize_wav_custom(
+        0.90,
+        5.8,
+        0.026,
+        0.07,
+        0.16,
+        &[
+            (523.25, 0.000, 0.075), // C5
+            (659.25, 0.075, 0.075), // E5
+            (783.99, 0.150, 0.070), // G5
+            (1046.50, 0.225, 0.052), // C6 gentle bloom
+        ],
+    )
 }
 
 fn generate_chime_wav() -> Vec<u8> {
@@ -90,10 +119,10 @@ pub fn play_status_sound(kind: String) {
                 static W: OnceLock<Vec<u8>> = OnceLock::new();
                 W.get_or_init(|| synthesize_wav_notes(0.36, 9.0, &[(440.00, 0.0, 0.11), (659.25, 0.065, 0.10)]))
             }
-            // File transfer finished: the real Quick Share sound (src-tauri/sounds/transfer.wav, baked into the exe).
+            // File transfer finished (Quick Share & P2P send/receive): soft velvet crystal chord
             "transfer" => {
                 static W: OnceLock<Vec<u8>> = OnceLock::new();
-                W.get_or_init(|| include_bytes!("../sounds/transfer.wav").to_vec())
+                W.get_or_init(generate_transfer_complete_wav)
             }
             // incoming-file request popup: soft rounded 2-note chime
             "transfer-ask" => {
@@ -235,13 +264,29 @@ pub fn start_alarm_loop(gap_ms: Option<u64>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{generate_chime_wav, parse_wav_duration_ms};
+    use super::{generate_chime_wav, generate_transfer_complete_wav, parse_wav_duration_ms};
 
     #[test]
     fn parses_generated_wav_duration_accurately() {
         let wav = generate_chime_wav();
         let dur = parse_wav_duration_ms(&wav).expect("valid wav duration");
         assert!((940..=960).contains(&dur), "expected ~950ms, got {}", dur);
+    }
+
+    #[test]
+    fn transfer_complete_sound_is_smooth_and_non_clipping() {
+        let wav = generate_transfer_complete_wav();
+        let dur = parse_wav_duration_ms(&wav).expect("valid wav duration");
+        assert!((880..=920).contains(&dur), "expected ~900ms, got {}", dur);
+        let peak = wav[44..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| i16::from_le_bytes([c[0], c[1]]).unsigned_abs())
+            .max()
+            .unwrap_or(0);
+        // Must stay comfortably below full-scale so it never sounds sharp or harsh
+        assert!(peak > 1500 && peak < 14000, "unexpected peak level: {}", peak);
     }
 
     #[test]

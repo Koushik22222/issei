@@ -254,15 +254,6 @@ function soundsPage(): string {
   `;
 }
 
-function connectPage(): string {
-  return `
-    <div class="lb">Quick Share & P2P</div>
-    ${card([
-      row('Device name', '', tx('share.deviceName', 'This PC', 160))
-    ])}
-  `;
-}
-
 function screentimePage(): string {
   const isStEnabled = getPath(S, 'general.screenTimeEnabled', true);
   return `
@@ -340,7 +331,7 @@ function aboutPage(): string {
         <div class="ab-name">Inex Island</div>
         <div class="ab-tag">A Dynamic Island and control center for Windows</div>
         <div class="ab-chips">
-          <span class="ab-chip v" id="about-ver-text">Version 1.1.0</span>
+          <span class="ab-chip v" id="about-ver-text">Version 1.2.2</span>
           <span class="ab-chip">Tauri 2</span>
           <span class="ab-chip">Rust</span>
           <span class="ab-chip">GPLv3</span>
@@ -410,10 +401,10 @@ export function buildPages(): Record<string, string> {
     menu: menuPage(),
     music: musicPage(),
     widgets: widgetsPage(),
+    notes: '',
     animations: animationsPage(),
     notifications: notificationsPage(),
     sounds: soundsPage(),
-    connect: connectPage(),
     screentime: screentimePage(),
     system: systemPage(),
     about: aboutPage()

@@ -825,6 +825,7 @@
 #view-control-deck > .mx-top,
 #view-control-deck > .mx-body,
 #view-control-deck > #mx-widgets-body,
+#view-control-deck > #mx-notes-body,
 #view-control-deck #view-tray-deck.in-deck-tray.view.active {
   width: 478px; min-width: 478px; max-width: none; margin-inline: auto;
 }

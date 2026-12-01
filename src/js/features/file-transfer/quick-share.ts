@@ -827,6 +827,7 @@ export function initQuickShare(): void {
           tag: 'Sent to Phone',
           ms: 3000
         });
+        bus.emit('sound:play', { category: 'transfer', kind: 'transfer' });
         bus.emit('toast:show', { icon: 'done', title: 'Files sent successfully!', ms: 2000 });
         break;
       }

@@ -192,7 +192,8 @@
 /* Show / hide */
 #view-control-deck.widgets-open > .mx-body { display: none; }
 #view-control-deck.widgets-open > #mx-widgets-body { display: grid; }
-#view-control-deck.tray-open > #mx-widgets-body { display: none; }
+#view-control-deck.tray-open > #mx-widgets-body,
+#view-control-deck.notes-open > #mx-widgets-body { display: none; }
 
 /* 2x2 grid: 478 wide, matching .mx-body */
 #mx-widgets-body {
@@ -337,7 +338,8 @@
 #view-control-deck.prayer-open > .mx-body { display: none; }
 #view-control-deck.prayer-open > #mx-prayer-body { display: grid; }
 #view-control-deck.widgets-open > #mx-prayer-body,
-#view-control-deck.tray-open > #mx-prayer-body { display: none; }
+#view-control-deck.tray-open > #mx-prayer-body,
+#view-control-deck.notes-open > #mx-prayer-body { display: none; }
 
 #view-control-deck > #mx-prayer-body {
   flex: 1; min-height: 0; max-height: 174px; width: 478px; min-width: 478px; margin-left: calc(50% - 239px);

@@ -143,6 +143,7 @@ export function switchView(viewId: string, stateClass: string, winWidth: number,
   deckPrayerReset();
   closeDeckSub();
   closeDeckTrayPane();
+  bus.emit('notes:close-deck');
 
   if (appState.currentView === 'view-bt' && viewId !== 'view-bt') {
     appState.btBusy = false;
@@ -150,6 +151,12 @@ export function switchView(viewId: string, stateClass: string, winWidth: number,
   }
   if (appState.currentView === 'view-clipboard' && viewId !== 'view-clipboard') {
     closeClipboardView();
+  }
+  if (appState.currentView === 'view-notepad' && viewId !== 'view-notepad') {
+    bus.emit('notes:clear-cache');
+  }
+  if (viewId === 'view-notepad') {
+    bus.emit('notes:open-classic');
   }
 
   document.querySelectorAll('.view').forEach((v) => {

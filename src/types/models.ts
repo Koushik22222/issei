@@ -117,6 +117,11 @@ export interface InexSettings {
     left: string;
     right: string;
   };
+  notes: {
+    enabled: boolean;
+    shortcut: string;
+    phoneSync: boolean;
+  };
   menu: {
     actionTiles: string[];
   };
@@ -216,6 +221,7 @@ export interface AppState {
   biometricActive: boolean;
   dropActive: boolean;
   keepOpen: boolean;
+  snipCapturing?: boolean;
   deckSubId: string | null;
   deckTrayByDrag: boolean;
   islandSize?: IslandSize;
