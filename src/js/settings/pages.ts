@@ -9,7 +9,6 @@ import {
   RECEIVE_ANIM_OPTS,
   SEND_ANIM_OPTS,
   MEDIA_CARD_OPTS,
-  EQ_STYLE_OPTS,
   type ChoiceOption,
   type OptionTuple
 } from './constants.js';
@@ -123,10 +122,7 @@ function menuPage(): string {
     <div class="only-deck">
       <div class="lb">Control Deck</div>
       ${card([
-        row('Widgets tab', '', sw('deckMenu.widgetsEnabled', true)),
         row('Stat card', '', pop('deckMenu.statsMode', [['sys', 'CPU & RAM'], ['bt', 'Bluetooth device'], ['none', 'None']], 'sys')),
-        row('Weather chip', '', sw('deckMenu.showWeather', true)),
-        row('Battery chip', '', sw('deckMenu.showBattery', true)),
         marketRow('Market ticker 1', 'deckMenu.market1'),
         marketRow('Market ticker 2', 'deckMenu.market2')
       ])}
@@ -150,8 +146,6 @@ function choiceChipsHtml(opts: ChoiceOption[], curId: string, dataAttr: string, 
 function musicPage(): string {
   const cardId = getPath(S, 'notch.mediaCard', 'glass');
   const curCard = MEDIA_CARD_OPTS.find((o) => o.id === cardId) || MEDIA_CARD_OPTS[0];
-  const eqId = getPath(S, 'notch.eqStyle', 'bottom');
-  const curEq = EQ_STYLE_OPTS.find((o) => o.id === eqId) || EQ_STYLE_OPTS[0];
   return `
     ${pv('music')}
     ${card([
@@ -159,10 +153,7 @@ function musicPage(): string {
       row('Media card', '', `<span class="val" id="mc-cur-style">${esc(curCard.label)}</span>${btn('mc-choose', UI.mcOpen ? 'Close' : 'Choose')}`, 'g-music'),
       `<div class="g-music g-mcopen" style="padding:0 14px 12px"><div class="anim-opts">${choiceChipsHtml(MEDIA_CARD_OPTS, curCard.id, 'data-media-card', '1')}</div></div>`,
       row('Compact wave', '', sw('notch.compactMode', true), 'g-music'),
-      row('Wave style', '', `<span class="val" id="eq-cur-style">${esc(curEq.label)}</span>${btn('eq-choose', UI.eqOpen ? 'Close' : 'Choose')}`, 'g-music'),
-      `<div class="g-music g-eqopen" style="padding:0 14px 12px"><div class="anim-opts">${choiceChipsHtml(EQ_STYLE_OPTS, curEq.id, 'data-eq-style', '1')}</div></div>`,
       row('Artwork glow', '', sw('notch.compactGlow', true), 'g-music'),
-      row('Ambient glow', '', sw('notch.ambientGlow', true), 'g-music'),
       row('Sync with sound', '', sw('notch.eqSync', true), 'g-music'),
       row('Sound sensitivity', '', sl('notch.eqSensitivity', 50, 200, '%', 100), 'g-music')
     ])}
@@ -204,7 +195,6 @@ function notificationsPage(): string {
     <div class="lb">Status & Alerts</div>
     ${card([
       row('Bluetooth battery overlay', '', `${pvBtn('notif-bt')}${sw('overlays.btBattery', true)}`),
-      row('Severe weather alerts', '', `${pvBtn('notif-weather')}${sw('weather.alerts', true)}`),
       row('Mic indicator', '', `${pvBtn('notif-mic')}${sw('overlays.privacyDot', true)}`)
     ])}
     <div class="lb">Health reminders</div>

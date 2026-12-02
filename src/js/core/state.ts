@@ -30,6 +30,7 @@ export const appState: AppState = {
   biometricActive: false,
   dropActive: false,
   keepOpen: false,
+  notesPinnedOpen: false,
   snipCapturing: false,
   deckSubId: null, // view id shown in the deck menu's in-place sub panel (null = home)
   deckTrayByDrag: false,

@@ -86,7 +86,7 @@ export function applySettings(): void {
   island.dataset.theme = validTheme;
   island.setAttribute('data-mode', SET.notch.mode);
   island.setAttribute('data-style', SET.notch.style || 'attached');
-  island.setAttribute('data-eq-style', SET.notch?.eqStyle === 'center' ? 'center' : 'bottom');
+  island.removeAttribute('data-eq-style');
   island.setAttribute('data-theme', validTheme);
   const curvedEars = SET.notch && SET.notch.style === 'curved';
   island.classList.toggle('has-curved-ears', !!curvedEars);
@@ -117,8 +117,6 @@ export function applySettings(): void {
   }
   renderQuickActionTiles();
 
-  const vMedia = document.getElementById('view-media');
-  if (vMedia) vMedia.classList.toggle('no-ambient', !SET.notch.ambientGlow);
   const cMediaBtn = document.getElementById('c-media-btn');
   if (cMediaBtn) cMediaBtn.classList.toggle('glow', SET.notch.compactGlow);
 

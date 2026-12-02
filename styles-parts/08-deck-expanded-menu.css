@@ -30,7 +30,7 @@
   padding: 6px 10px 10px; font-family: var(--font-main); color: inherit;
   box-sizing: border-box; overflow: hidden;
 }
-#view-control-deck button:not(.mx-q):not(.mx-icon-btn):not(.mx-card):not(.mx-tile):not(.pair-btn):not(.prompt-accept-btn):not(.prompt-decline-btn) {
+:where(#view-control-deck button:not(.mx-q):not(.mx-icon-btn):not(.mx-card):not(.mx-tile):not(.pair-btn):not(.prompt-accept-btn):not(.prompt-decline-btn)) {
   font-family: inherit; color: inherit; border: 0; background: none; cursor: pointer;
 }
 #view-control-deck .mx-card,
@@ -467,10 +467,10 @@
 .mx-s-val { position: absolute; right: 10px; z-index: 2; pointer-events: none; font-size: 9.5px; font-weight: 600; color: #fff; mix-blend-mode: difference; font-variant-numeric: tabular-nums; }
 
 /* Quick action strip (24px) */
-.mx-quick { display: flex; align-items: center; justify-content: space-between; height: 24px; }
+.mx-quick { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 24px; }
 .mx-q,
 #view-control-deck .mx-q {
-  width: 48px; height: 24px; border-radius: 12px; display: grid; place-items: center;
+  flex: 1; min-width: 0; max-width: 48px; height: 24px; border-radius: 12px; display: grid; place-items: center;
   color: var(--menu-fg-dim);
   background: color-mix(in srgb, var(--menu-fg) 12%, transparent);
   transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
@@ -628,14 +628,8 @@
 }
 #view-media::after { background: #fff; }
 
-/* Album-coloured ears follow the media panel and overlap its borderless edge. */
-
-/* Notch player glow: as subtle as the Deck card. */
-#view-media .media-ambient-wave { opacity: 0.38; }
-
 /* ==================== NOTCH MEDIA POPUP: follows Island Color like the Control Deck media card ==================== */
-/* Surface, text and ears all come from the menu colour (= Island Color). The album glow stays, but fades out towards the top edge
-   so the bezel ears (plain menu colour) meet the panel without a visible seam. */
+/* Surface, text and ears all come from the menu colour (= Island Color). */
 .island.state-media,
 .island.state-sub.audio-view {
   background: var(--menu-bg);
@@ -645,11 +639,6 @@
 #view-media.media-ambient-card {
   background: transparent;
   color: var(--menu-fg);
-}
-#view-media .media-ambient-wave {
-  opacity: 0.14;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
-          mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
 }
 #view-media .media-cover { background: color-mix(in srgb, var(--menu-fg) 12%, transparent); border-color: color-mix(in srgb, var(--menu-fg) 18%, transparent); }
 #view-media .media-meta strong { color: var(--menu-fg); text-shadow: none; }
@@ -663,15 +652,6 @@
 #view-media .media-vol-row input[type="range"] { accent-color: var(--menu-fg); }
 #view-media::after { background: var(--menu-fg); }
 #m-art-fallback { stroke: currentColor; }
-
-/* The generic ".view.active > *" entrance ("rise") animated the glow layer's opacity 0 -> 1, so for a third of a second the album glow
-   was far stronger than its resting 0.32: the popup opened grey and then lightened (looked cut / not synced). The glow gets its own
-   entrance that ends exactly on its resting opacity. */
-@keyframes mediaWaveIn { from { opacity: 0; } to { opacity: 0.14; } }
-#view-media.view.active > .media-ambient-wave {
-  animation: mediaWaveIn 0.5s ease both;
-  animation-delay: 0s;
-}
 
 /* Keep the notch border transparent across every HUD, status popup, and return transition so no light edge flashes while shrinking. */
 .island.state-media,

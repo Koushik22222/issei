@@ -225,7 +225,7 @@
 .island:not(.no-anim) .mx-widget-card { transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
 .island:not(.no-anim) .mx-widget-card.wg-click:hover { transform: scale(1.015); border-color: rgba(255,255,255,.22); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
 .island:not(.no-anim) .mx-widget-card.wg-click:active { transform: scale(0.985); }
-.island:not(.no-anim) .wg-go:hover { transform: scale(1.06); box-shadow: 0 4px 14px rgba(10, 132, 255, 0.5); }
+.island:not(.no-anim) .wg-go:hover { transform: scale(1.04); box-shadow: 0 4px 14px rgba(10, 132, 255, 0.5); }
 .island:not(.no-anim) .wg-go:active { transform: scale(0.95); }
 .island:not(.no-anim) .wg-ring-fg { transition: stroke-dashoffset 0.6s cubic-bezier(.2,.8,.2,1); }
 .island:not(.no-anim) #wg-cur-swap { transition: transform 0.3s ease; }
@@ -259,12 +259,12 @@
 #wg-speed.done .wg-phase { color: #30d158; }
 .wg-sp { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; }
 .wg-go {
-  position: relative; flex: none; width: 42px; height: 42px; margin-left: 3px; border-radius: 50%; padding: 0;
+  position: relative; flex: none; width: 40px; height: 40px; margin-left: 4px; border-radius: 50%; padding: 0;
   display: grid; place-items: center; cursor: pointer;
   background: #0a84ff; color: #fff; box-shadow: 0 2px 10px rgba(10, 132, 255, 0.35); border: 0;
   transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
-.wg-go svg { position: absolute; inset: -3px; width: 48px; height: 48px; pointer-events: none; }
+.wg-go svg { position: absolute; inset: -4px; width: 48px; height: 48px; overflow: visible; pointer-events: none; }
 .wg-go-track { fill: none; stroke: transparent; stroke-width: 2.5; }
 .wg-go-arc { fill: none; stroke: #0a84ff; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 138.23; stroke-dashoffset: 138.23; opacity: 0; transition: stroke-dashoffset 0.25s linear, opacity 0.2s ease; }
 .wg-go > span { position: relative; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }

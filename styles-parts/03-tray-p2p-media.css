@@ -297,30 +297,6 @@
   overflow: hidden;
 }
 
-.media-ambient-wave {
-  position: absolute;
-  inset: -35%;
-  background:
-    radial-gradient(circle at 30% 35%, rgba(var(--amb), 0.88) 0%, transparent 55%),
-    radial-gradient(circle at 75% 65%, rgba(var(--amb), 0.68) 0%, transparent 60%);
-  filter: blur(22px);
-  animation: none;
-  pointer-events: none;
-  z-index: 0;
-}
-.media-ambient-card.is-playing .media-ambient-wave,
-#view-media.is-playing .media-ambient-wave {
-  animation: ambientWave 6s ease-in-out infinite alternate;
-}
-.media-ambient-card.no-ambient .media-ambient-wave {
-  display: none;
-}
-@keyframes ambientWave {
-  0%   { transform: scale(1) translate(-4%, -3%) rotate(0deg); }
-  50%  { transform: scale(1.12) translate(4%, 4%) rotate(6deg); }
-  100% { transform: scale(1.04) translate(-2%, 5%) rotate(-4deg); }
-}
-
 .media-top, .media-timeline, .media-transport, .media-vol-row {
   position: relative;
   z-index: 1;

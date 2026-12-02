@@ -11,7 +11,7 @@ import {
   isMenuView,
   ISLAND_WIN_W
 } from '../../core/views.js';
-import { deckWidgetsReset, wgStop } from '../widgets/index.js';
+import { wgStop, deckWidgetsReset } from '../widgets/index.js';
 import { deckPrayerReset } from '../prayer/index.js';
 import {
   closeDeckSub,
@@ -246,9 +246,7 @@ export function applyDeckMenuConfig(): void {
   }
   const switcher = document.querySelector('.mx-view-switcher');
   if (switcher) {
-    const enabled = cfg.widgetsEnabled !== false;
-    switcher.classList.toggle('hidden', !enabled);
-    if (!enabled) deckWidgetsReset();
+    switcher.classList.remove('hidden');
   }
 }
 
@@ -298,6 +296,7 @@ export function goCompact(): void {
   wgStop();
   deckWidgetsReset();
   wxdCloseDeck();
+  bus.emit('spotlight:reset');
   suspendInactiveFeatures();
   if (!appState.transferring && !appState.incomingOpen) {
     invokeTauri('wifi_backend', { on: false }).catch(() => {});

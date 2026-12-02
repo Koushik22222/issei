@@ -67,3 +67,5 @@ desktop.ini
 !.env.example
 *.key
 *.key.pub
+*.sig
+.user_uploaded/

@@ -1,5 +1,5 @@
 // Spotlight Search feature entry. Self-contained: owns its DOM, styles (spotlight.css) and Tauri commands
-// (src-tauri/src/spotlight.rs). Nothing else in the app depends on it.
+// (src-tauri/src/spotlight/). Nothing else in the app depends on it.
 import { mountSpotlight } from './ui.js';
 
 export function initSpotlight(): void {

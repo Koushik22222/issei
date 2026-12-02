@@ -3,9 +3,8 @@ export type NotchMode = 'smart' | 'fixed' | 'ghost';
 export type MenuLayout = 'deck' | 'classic';
 export type MenuStyle = 'color' | 'transparent';
 export type SettingsTheme = 'system' | 'dark' | 'light';
-export type EqStyle = 'bottom' | 'center';
 export type MediaCardStyle = 'glass' | 'classic';
-export type StatsMode = 'sys' | 'stocks' | 'none';
+export type StatsMode = 'sys' | 'bt' | 'stocks' | 'none';
 
 export interface IslandSize {
   width: number;
@@ -61,12 +60,10 @@ export interface InexSettings {
     musicMode: boolean;
     compactMode: boolean;
     mediaCard: MediaCardStyle;
-    ambientGlow: boolean;
     compactGlow: boolean;
     calendarTimer: boolean;
     timerSound: boolean;
     eqSync: boolean;
-    eqStyle: EqStyle;
     eqSensitivity: number;
     curvedEars?: boolean;
   };
@@ -79,11 +76,8 @@ export interface InexSettings {
   };
   deckMenu: {
     showClock: boolean;
-    showWeather: boolean;
     showStats: boolean;
-    showBattery: boolean;
     statsMode: StatsMode;
-    widgetsEnabled: boolean;
     market1: string;
     market2: string;
   };
@@ -93,7 +87,6 @@ export interface InexSettings {
     city: string;
     lat: number | null;
     lon: number | null;
-    alerts: boolean;
   };
   prayer: {
     enabled: boolean;
@@ -120,7 +113,6 @@ export interface InexSettings {
   notes: {
     enabled: boolean;
     shortcut: string;
-    phoneSync: boolean;
   };
   menu: {
     actionTiles: string[];
@@ -221,6 +213,7 @@ export interface AppState {
   biometricActive: boolean;
   dropActive: boolean;
   keepOpen: boolean;
+  notesPinnedOpen?: boolean;
   snipCapturing?: boolean;
   deckSubId: string | null;
   deckTrayByDrag: boolean;

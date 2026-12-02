@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { clipFileName, clipHashString, clipPathKey } from '../src/js/features/clipboard/index.js';
-import { SEARCH_URL, resolveTarget } from '../src/js/features/spotlight/search.js';
+import {
+  SEARCH_URL,
+  buildWebFallbackItem,
+  isExplicitWebQuery,
+  resolveSubmitAction,
+  resolveTarget,
+  shouldUseSingleDetailView,
+  type SmartResultItem,
+} from '../src/js/features/spotlight/search.js';
 import { browserById, shouldEnableSpotlightScroll } from '../src/js/features/spotlight/browsers.js';
 
 describe('clipboard key normalization and spotlight URL resolution', () => {
@@ -36,5 +44,47 @@ describe('clipboard key normalization and spotlight URL resolution', () => {
     expect(shouldEnableSpotlightScroll(2)).toBe(false);
     expect(shouldEnableSpotlightScroll(3)).toBe(true);
     expect(shouldEnableSpotlightScroll(6)).toBe(true);
+  });
+
+  it('chooses single-item detail view only for a sole local hit and non-URL queries', () => {
+    const sampleApp: SmartResultItem = {
+      id: 'app:C:\\Apps\\Code.exe',
+      name: 'Visual Studio Code',
+      path: 'C:\\Apps\\Code.exe',
+      kind: 'app',
+      icon: 'data:image/png;base64,AA==',
+      score: 1090,
+    };
+    const sampleFolder: SmartResultItem = {
+      id: 'folder:C:\\Users\\Demo\\Downloads',
+      name: 'Downloads',
+      path: 'C:\\Users\\Demo\\Downloads',
+      kind: 'folder',
+      icon: '',
+      score: 1040,
+    };
+
+    expect(isExplicitWebQuery('https://github.com')).toBe(true);
+    expect(isExplicitWebQuery('youtube.com/watch')).toBe(true);
+    expect(isExplicitWebQuery('downloads')).toBe(false);
+
+    expect(shouldUseSingleDetailView([sampleApp], 'code')).toBe(true);
+    expect(shouldUseSingleDetailView([sampleApp, sampleFolder], 'o')).toBe(false);
+    expect(shouldUseSingleDetailView([], 'missing')).toBe(false);
+    expect(shouldUseSingleDetailView([sampleApp], 'code.com')).toBe(false);
+
+    const web = buildWebFallbackItem('downloads', 'Chrome');
+    expect(web.kind).toBe('web');
+    expect(web.path).toBe('in Chrome');
+  });
+
+  it('routes Spotlight submit directly to selected browser whenever browser mode is active', () => {
+    expect(resolveSubmitAction(true, '', true)).toBe('noop');
+    expect(resolveSubmitAction(true, '  ', false)).toBe('noop');
+    expect(resolveSubmitAction(true, 'react docs', true)).toBe('web');
+    expect(resolveSubmitAction(true, 'spotify', false)).toBe('web');
+    expect(resolveSubmitAction(false, 'spotify', true)).toBe('item');
+    expect(resolveSubmitAction(false, 'random query', false)).toBe('web');
+    expect(resolveSubmitAction(false, '', false)).toBe('noop');
   });
 });

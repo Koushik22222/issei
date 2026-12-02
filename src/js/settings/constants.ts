@@ -86,8 +86,3 @@ export const MEDIA_CARD_OPTS: ChoiceOption[] = [
   { id: 'classic', label: 'Classic', desc: 'Island surface synced with your notch colour and ambient glow' },
   { id: 'glass', label: 'Glass Card', desc: 'Independent frosted blur card with glowing backdrop & wave seek' }
 ];
-
-export const EQ_STYLE_OPTS: ChoiceOption[] = [
-  { id: 'bottom', label: 'Bottom Rise', desc: 'Wave bars rise upward cleanly from the baseline' },
-  { id: 'center', label: 'Center Pulse', desc: 'Symmetrical waveform pulsing up and down from center' }
-];

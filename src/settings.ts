@@ -58,7 +58,6 @@ function syncVisibility(): void {
   g('gRecvopen', UI.recvOpen);
   g('gSendopen', UI.sendOpen);
   g('gMcopen', UI.mcOpen);
-  g('gEqopen', UI.eqOpen);
   g('gWelledit', UI.wellEdit);
   g('gAnims', getPath(S, 'animations.enabled', false));
   g('gAnimtray', getPath(S, 'animations.tray.enabled', false));
@@ -112,7 +111,6 @@ const DRAWER_TOGGLES: Array<[act: string, flag: string, onLbl: string, offLbl: s
   ['recv-choose', 'recvOpen', 'Close', 'Choose'],
   ['send-choose', 'sendOpen', 'Close', 'Choose'],
   ['mc-choose', 'mcOpen', 'Close', 'Choose'],
-  ['eq-choose', 'eqOpen', 'Close', 'Choose'],
   ['well-edit', 'wellEdit', 'Done', 'Edit'],
   ['snd-edit', 'sndEdit', 'Done', 'Edit'],
   ['prayer-edit', 'prayerEdit', 'Done', 'Edit']
@@ -278,7 +276,12 @@ function initEvents(): void {
         const trigger = pw.querySelector('.pop');
         if (trigger && trigger.childNodes[0]) trigger.childNodes[0].nodeValue = (el.textContent || '').trim() + ' ';
         const path = pw.dataset.path;
-        if (path) commit(path, el.dataset.val);
+        if (path) {
+          commit(path, el.dataset.val);
+          if (path === 'deckMenu.statsMode') {
+            syncVisibility();
+          }
+        }
       }
       closeAllMenus();
       return;
@@ -325,15 +328,6 @@ function initEvents(): void {
         el.classList.add('on');
         commit('notch.mediaCard', id);
         const curLbl = document.getElementById('mc-cur-style');
-        const titleEl = el.querySelector('.anim-chip-title');
-        if (curLbl && titleEl) curLbl.textContent = titleEl.textContent;
-        return;
-      }
-      if (el.dataset.eqStyle && id) {
-        el.closest('.anim-opts')?.querySelectorAll('.anim-chip').forEach((c) => c.classList.remove('on'));
-        el.classList.add('on');
-        commit('notch.eqStyle', id);
-        const curLbl = document.getElementById('eq-cur-style');
         const titleEl = el.querySelector('.anim-chip-title');
         if (curLbl && titleEl) curLbl.textContent = titleEl.textContent;
         return;

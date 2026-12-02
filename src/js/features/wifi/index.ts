@@ -512,7 +512,7 @@ export function showWifiJoin({ ssid, hidden, security }: { ssid: string; hidden?
 
 export function openWifiView(): void {
   if (appState.wifiPresent === false) return;
-  bus.emit('view:switch', { viewId: 'view-wifi', stateClass: 'state-sub', width: 316, height: 208 });
+  bus.emit('view:switch', { viewId: 'view-wifi', stateClass: 'state-sub', width: 316, height: 292 });
   void loadWifiList();
 }
 

@@ -40,7 +40,6 @@ export interface SettingsUIState {
   recvOpen: boolean;
   sendOpen: boolean;
   mcOpen: boolean;
-  eqOpen: boolean;
   wellEdit: boolean;
   sndEdit: boolean;
   tilesEdit: boolean;
@@ -57,7 +56,6 @@ export const UI: SettingsUIState = {
   recvOpen: false,
   sendOpen: false,
   mcOpen: false,
-  eqOpen: false,
   wellEdit: false,
   sndEdit: false,
   tilesEdit: false,

@@ -1,6 +1,6 @@
 [package]
 name = "inex-island"
-version = "1.2.2"
+version = "1.2.3"
 description = "Inex Island - Dynamic Notch & Island for Windows"
 authors = ["Inex"]
 license = "GPL-3.0-or-later"

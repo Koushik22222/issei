@@ -1120,7 +1120,7 @@ fn find_uwp_asset_png(exe_path: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(target_os = "windows")]
-fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
+pub(crate) fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
     if let Some(uwp) = find_uwp_asset_png(path) {
         return Some(uwp);
     }
@@ -1157,7 +1157,7 @@ fn extract_icon_png(path: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn extract_icon_png(_path: &str) -> Option<Vec<u8>> {
+pub(crate) fn extract_icon_png(_path: &str) -> Option<Vec<u8>> {
     None
 }
 

@@ -109,7 +109,7 @@ export async function syncDeckStatsUI(): Promise<void> {
   if (batTop) {
     const batPct = s.battery_pct ?? -1;
     const hasBat = batPct >= 0;
-    const showBat = hasBat && (SET.deckMenu?.showBattery !== false);
+    const showBat = hasBat;
     batTop.classList.toggle('hidden', !showBat);
     if (showBat) {
       const pctEl = document.getElementById('deck-bat-pct');
@@ -216,20 +216,16 @@ export async function syncDeckStatsUI(): Promise<void> {
     return;
   }
 
-  if (mode === 'disk') {
-    if (cpuStat) cpuStat.classList.add('hidden');
-    if (ramStat) ramStat.classList.add('hidden');
-    if (extraStat) {
-      extraStat.classList.remove('hidden');
-      const lbl = document.getElementById('deck-extra-lbl');
-      if (lbl) lbl.textContent = 'DISK';
-      setDeckStatMeter('deck-stat-extra', 'deck-extra-val', 'deck-extra-bar', s.disk_pct, 90, 75, false, 'deck-extra-sub', 'C: used');
-    }
-    return;
+  if (cpuStat) {
+    cpuStat.classList.remove('hidden');
+    const lbl = cpuStat.querySelector('.mx-g-txt span');
+    if (lbl) lbl.textContent = 'CPU';
   }
-
-  if (cpuStat) cpuStat.classList.remove('hidden');
-  if (ramStat) ramStat.classList.remove('hidden');
+  if (ramStat) {
+    ramStat.classList.remove('hidden');
+    const lbl = ramStat.querySelector('.mx-g-txt span');
+    if (lbl) lbl.textContent = 'RAM';
+  }
   if (extraStat) extraStat.classList.add('hidden');
   const cpuTemp = s.cpu_temp ?? 0;
   const ramUsed = s.ram_used_gb ?? 0;
@@ -564,16 +560,21 @@ export function initSystemPolling(): void {
     openP2PView();
   });
 
+  const isNotesHeldOpen = (): boolean =>
+    !!appState.notesPinnedOpen &&
+    (!!document.getElementById('view-control-deck')?.classList.contains('notes-open') ||
+      appState.currentView === 'view-notepad');
+
   if (island) {
     island.addEventListener('mouseenter', () => {
       _pointerOutside = false;
       clearTimeout(_leaveT);
     });
     island.addEventListener('mouseleave', () => {
-      if (appState.keepOpen || appState.snipCapturing) return;
+      if (appState.keepOpen || isNotesHeldOpen() || appState.snipCapturing) return;
       clearTimeout(_leaveT);
       _leaveT = setTimeout(() => {
-        if (appState.keepOpen || appState.snipCapturing || (island?.matches(':hover') && !_pointerOutside)) return;
+        if (appState.keepOpen || isNotesHeldOpen() || appState.snipCapturing || (island?.matches(':hover') && !_pointerOutside)) return;
         if (appState.currentView !== 'view-compact') {
           goCompact();
         }

@@ -2,6 +2,19 @@
 
 All notable changes to Inex Island are documented in this file.
 
+## [1.2.3] - 2026-12-02
+
+### Added
+- **Spotlight Smart Search (`src-tauri/src/spotlight/`, `src/js/features/spotlight/`)**:
+  - Replaced plain browser-only search with modular Rust + TypeScript smart search indexing installed Win32 shortcuts, Windows `AppsFolder` (Store / MSIX / UWP apps with native icons via `IShellItemImageFactory`), user folders/files, and instant quick-math evaluation while filtering out internal CLI helper binaries.
+  - Added right-side persistent browser search mode toggle (queries route directly to the selected browser while active), single-match detail card vs scrollable list, and automatic reset when closing/navigating away.
+
+### Changed & Fixed
+- **Quick Notes & Theme Editor Polish (`src/js/features/notes/`, `src/js/settings/notes.ts`)**:
+  - Anchored per-note screenshot thumbnails at the bottom of the Deck/Classic note editor, updated the Keep-Open button to a monochrome Sun icon toggle, removed the blue box styling on Save, fixed checklist `Backspace` / `Enter` editing ergonomics, and stopped Settings Themes controls from auto-closing while picking themes.
+- **Widgets Speed Test Ring**: Enlarged `<svg>` viewBox padding (`52x52` with `r=22`) and `overflow: visible` so the progress arc stays completely unclipped on hover and during live runs.
+- **UI Brand Assets**: Updated application icons and logo assets cleanly.
+
 ## [1.2.2] - 2026-12-01
 
 ### Added

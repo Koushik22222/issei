@@ -11,8 +11,8 @@ Inex Island runs locally on Windows as a single-user desktop utility. It operate
 
 1. **Strict Outbound HTTPS Allowlist (`src-tauri/src/webget.rs`)**:
    - The Rust `http_get` proxy command validates that every requested URL starts with `https://` and matches an exact allowlisted host (`open.er-api.com`, `api.coingecko.com`, `query1.finance.yahoo.com`) before invoking `curl.exe` without a shell.
-2. **Safe URL & Browser Launching (`src-tauri/src/actions.rs`, `src-tauri/src/spotlight.rs`)**:
-   - `open_url` and `spotlight_open` enforce `is_safe_web_url()`, rejecting any non-`http://`/`https://` scheme (e.g., `file://`, `javascript:`, `ms-msdt:`) and rejecting control characters (`\r`, `\n`, `\0`) before handing off to `ShellExecuteW` or a verified browser binary.
+2. **Safe URL & Browser Launching (`src-tauri/src/actions.rs`, `src-tauri/src/spotlight/`)**:
+   - `open_url` and `spotlight_open` enforce `is_safe_web_url()`, rejecting any non-`http://`/`https://` scheme (e.g., `file://`, `javascript:`, `ms-msdt:`) and rejecting control characters (`\r`, `\n`, `\0`) before handing off to `ShellExecuteW` or a verified browser binary, while `spotlight_launch` allows only existing local paths or validated `shell:AppsFolder\` application IDs (`kind == "app"`).
 3. **XSS / DOM Injection Hardening (`src/js/`)**:
    - Dynamic user-supplied or OS-supplied strings rendered into DOM markup (clipboard history snippets, app names, icon URLs, Spotlight browser names) are sanitized via HTML escaping (`esc`, `escHtml`) or written directly through `.textContent`.
 4. **Local File Handling (`src-tauri/src/net.rs`, `src-tauri/src/clipboard.rs`)**:

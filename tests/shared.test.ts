@@ -41,7 +41,7 @@ describe('shared settings and theme helpers', () => {
       JSON.stringify({
         notch: { curvedEars: false, style: 'curved' },
         appearance: { menuLayout: 'mac', themeStyle: 'matrix' },
-        macMenu: { showWeather: false },
+        macMenu: { statsMode: 'bt' },
         menu: { actionTiles: ['awake', 'mic', 'snip', 'calendar', 'timer', 'clipboard', 'lock', 'notepad'] },
       }),
     );
@@ -50,7 +50,7 @@ describe('shared settings and theme helpers', () => {
     expect(cfg.notch.style).toBe('attached');
     expect(cfg.appearance.menuLayout).toBe('deck');
     expect(cfg.appearance.themeStyle).toBe('default');
-    expect(cfg.deckMenu.showWeather).toBe(false);
+    expect(cfg.deckMenu.statsMode).toBe('bt');
     expect(cfg.menu.actionTiles).toHaveLength(7);
     expect(cfg.menu.actionTiles).not.toContain('notepad');
   });

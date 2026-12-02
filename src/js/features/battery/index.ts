@@ -19,12 +19,10 @@ export function renderBattery(stats: Partial<BatteryStats> | null | undefined): 
   const batTop = $('deck-battery');
   if (!batTop) return;
 
-  const SET = loadSettings();
   const hasBat = stats.battery_pct >= 0;
-  const showBat = hasBat && (SET.deckMenu?.showBattery !== false);
-  batTop.classList.toggle('hidden', !showBat);
+  batTop.classList.toggle('hidden', !hasBat);
 
-  if (showBat) {
+  if (hasBat) {
     const pctEl = $('deck-bat-pct');
     if (pctEl) pctEl.textContent = `${stats.battery_pct}%`;
     const lvl = (Math.max(0.08, Math.min(1, stats.battery_pct / 100)) * 13.4).toFixed(1);

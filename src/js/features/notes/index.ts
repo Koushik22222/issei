@@ -1,4 +1,4 @@
-// Quick Notes: disk-backed notes + per-note screenshots for Control Deck and Classic Menu
+// Quick Notes: disk-backed rich notes + per-note screenshots for Control Deck and Classic Menu
 import { appState } from '../../core/state.js';
 import { bus } from '../../core/bus.js';
 import { loadSettings } from '../../core/settings.js';
@@ -10,11 +10,12 @@ import {
   type NoteDetail,
   NOTE_COLORS,
   noteColorHex,
+  applyNoteThemeToCard,
   sortNotes,
-  notePreviewLine,
   formatNoteTime,
   escHtmlText
 } from './helpers.js';
+import { attachRichController, safeHttpUrl, type RichEditorController } from './rich.js';
 
 const ICON = (path: string, size = 13, sw = 2): string =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -22,6 +23,7 @@ const ICON = (path: string, size = 13, sw = 2): string =>
 const SVG_PATHS = {
   snip: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
   pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/>',
+  hold: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   img: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
@@ -51,13 +53,14 @@ const state: NotesUiState = {
   migrated: false
 };
 
-// Ephemeral in-memory shot URL cache, cleared when leaving Notes so idle RAM stays 0 MB.
 const shotCache = new Map<string, string>();
 let toastTimer: ReturnType<typeof setTimeout> | 0 = 0;
 let pendingDeleteId = '';
 let previewShotName = '';
 let snipStartedAt = 0;
 let snipSafetyTimer: ReturnType<typeof setTimeout> | 0 = 0;
+let deckRich: RichEditorController | null = null;
+let classicRich: RichEditorController | null = null;
 
 function $(id: string): HTMLElement | null {
   return document.getElementById(id);
@@ -74,10 +77,10 @@ function showDeckToast(msg: string): void {
   el.textContent = msg;
   el.classList.add('on');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 1200);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 1400);
 }
 
-function focusInput(el: HTMLInputElement | HTMLTextAreaElement | null): void {
+function focusInput(el: HTMLElement | null): void {
   if (!el) return;
   appState.keepOpen = true;
   void invokeTauri('focus_island').catch(() => {});
@@ -100,12 +103,14 @@ async function migrateLegacyNoteIfNeeded(): Promise<void> {
         title: 'Quick Note',
         text: legacy,
         pin: false,
-        color: 0
+        color: 0,
+        theme: 'default',
+        html: ''
       });
     }
     localStorage.removeItem('inex.island.notes');
   } catch {
-    // ignore storage/IPC failure during legacy check
+    // ignore
   }
 }
 
@@ -188,14 +193,6 @@ function populateThumbStrip(
   });
 }
 
-function autoGrowClassic(): void {
-  const el = $('c-text') as HTMLTextAreaElement | null;
-  if (!el) return;
-  el.style.height = '0px';
-  const hasShots = !!(state.current && state.current.shots.length > 0);
-  el.style.height = `${Math.max(el.scrollHeight, hasShots ? 44 : 124)}px`;
-}
-
 function renderLists(): void {
   const items = state.summaries;
   const countEl = $('qn-d-count');
@@ -244,20 +241,27 @@ function updateClassicMetaText(): void {
 function syncModeUi(): void {
   const hasNote = !!state.current;
   const e = hasNote && state.edit;
-  (['qn-d-text', 'c-text', 'qn-d-title', 'c-title'] as const).forEach((id) => {
-    const el = $(id) as HTMLInputElement | HTMLTextAreaElement | null;
+  (['qn-d-title', 'c-title'] as const).forEach((id) => {
+    const el = $(id) as HTMLInputElement | null;
     if (!el) return;
     el.readOnly = !e;
-    if (!e && document.activeElement === el) {
-      el.blur();
-    }
+    if (!e && document.activeElement === el) el.blur();
   });
+  deckRich?.setEditable(e);
+  classicRich?.setEditable(e);
+
   $('c-note-box')?.classList.toggle('editing', e);
   $('qn-d-editor-card')?.classList.toggle('is-empty', !hasNote);
   $('view-notepad')?.classList.toggle('is-empty', !hasNote);
 
+  const dHold = $('qn-d-hold');
   const dEdit = $('qn-d-edit');
   const dSave = $('qn-d-save');
+  if (dHold) dHold.style.display = e ? '' : 'none';
+  if (!e && appState.notesPinnedOpen) {
+    appState.notesPinnedOpen = false;
+    syncHoldOpenUi();
+  }
   if (dEdit) dEdit.style.display = e ? 'none' : '';
   if (dSave) dSave.style.display = e ? '' : 'none';
 
@@ -267,6 +271,21 @@ function syncModeUi(): void {
   if (cSave) cSave.style.display = e ? '' : 'none';
 
   updateClassicMetaText();
+}
+
+function syncHoldOpenUi(): void {
+  const held = !!appState.notesPinnedOpen;
+  const btn = $('qn-d-hold');
+  btn?.classList.toggle('on', held);
+  btn?.setAttribute('aria-pressed', held ? 'true' : 'false');
+}
+
+function toggleHoldNotesOpen(): void {
+  appState.notesPinnedOpen = !appState.notesPinnedOpen;
+  syncHoldOpenUi();
+  if (appState.notesPinnedOpen) {
+    showDeckToast('Keep Notes On · drop images or links');
+  }
 }
 
 async function removeShotFromCurrent(shotName: string): Promise<void> {
@@ -290,10 +309,12 @@ async function removeShotFromCurrent(shotName: string): Promise<void> {
 function renderDeckEditor(): void {
   const c = state.current;
   const titleEl = $('qn-d-title') as HTMLInputElement | null;
-  const textEl = $('qn-d-text') as HTMLTextAreaElement | null;
+  const cardEl = $('qn-d-editor-card');
   if (!c) {
     if (titleEl) { titleEl.value = ''; titleEl.placeholder = 'No note selected'; }
-    if (textEl) { textEl.value = ''; textEl.placeholder = 'Click + New to create a note…'; }
+    deckRich?.setContent('', '');
+    deckRich?.setTheme('default');
+    applyNoteThemeToCard(cardEl, 'default', false);
     const thumbs = $('qn-d-thumbs');
     if (thumbs) thumbs.innerHTML = '';
     $('qn-d-pin')?.classList.remove('on');
@@ -303,10 +324,13 @@ function renderDeckEditor(): void {
     titleEl.placeholder = 'Untitled';
     if (document.activeElement !== titleEl) titleEl.value = c.title;
   }
-  if (textEl) {
-    textEl.placeholder = 'Type, or Ctrl+V a screenshot…';
-    if (document.activeElement !== textEl) textEl.value = c.text;
+  const deckEd = $('qn-d-text');
+  if (deckEd && document.activeElement !== deckEd) {
+    deckRich?.setContent(c.text, c.html);
   }
+  deckRich?.setTheme(c.theme || 'default');
+  applyNoteThemeToCard(cardEl, c.theme, false);
+
   const dot = $('qn-d-dot');
   if (dot) dot.style.background = noteColorHex(c.color);
   $('qn-d-pin')?.classList.toggle('on', c.pin);
@@ -331,20 +355,20 @@ function renderClassicEditor(): void {
   const editWrap = $('c-notes-edit');
   const listWrap = $('c-notes-list-v');
   const modeBtn = $('btn-c-mode');
+  const boxEl = $('c-note-box');
   if (editWrap) editWrap.style.display = state.classicList ? 'none' : 'flex';
   if (listWrap) listWrap.style.display = state.classicList ? 'flex' : 'none';
   if (modeBtn) modeBtn.textContent = state.classicList ? 'Editor' : 'List';
 
   const titleEl = $('c-title') as HTMLInputElement | null;
-  const textEl = $('c-text') as HTMLTextAreaElement | null;
   if (!c) {
     if (titleEl) { titleEl.value = ''; titleEl.placeholder = 'No note selected'; }
-    if (textEl) { textEl.value = ''; textEl.placeholder = 'Click + New to create a quick note…'; }
+    classicRich?.setContent('', '');
+    applyNoteThemeToCard(boxEl, 'default', false);
     const thumbs = $('c-thumbs');
     if (thumbs) thumbs.innerHTML = '';
     $('c-pin')?.classList.remove('on');
     updateClassicMetaText();
-    autoGrowClassic();
     return;
   }
 
@@ -352,10 +376,12 @@ function renderClassicEditor(): void {
     titleEl.placeholder = 'Untitled';
     if (document.activeElement !== titleEl) titleEl.value = c.title;
   }
-  if (textEl) {
-    textEl.placeholder = 'Type quick notes… Ctrl+V pastes a screenshot';
-    if (document.activeElement !== textEl) textEl.value = c.text;
+  const cEd = $('c-text');
+  if (cEd && document.activeElement !== cEd) {
+    classicRich?.setContent(c.text, c.html);
   }
+  applyNoteThemeToCard(boxEl, c.theme, false);
+
   const dot = $('c-dot');
   if (dot) dot.style.background = noteColorHex(c.color);
   $('c-pin')?.classList.toggle('on', c.pin);
@@ -375,7 +401,6 @@ function renderClassicEditor(): void {
   );
 
   updateClassicMetaText();
-  autoGrowClassic();
 }
 
 function renderAllNotes(): void {
@@ -393,7 +418,9 @@ async function persistCurrent(showSavedToast = false): Promise<NoteDetail | null
     title: c.title,
     text: c.text,
     pin: c.pin,
-    color: c.color
+    color: c.color,
+    theme: c.theme || 'default',
+    html: c.html || ''
   }).catch(() => null);
   if (saved) {
     state.current = saved;
@@ -425,7 +452,9 @@ async function createNewNote(focusTarget: 'deck' | 'classic'): Promise<void> {
     title: '',
     text: '',
     pin: false,
-    color: 0
+    color: 0,
+    theme: 'default',
+    html: ''
   }).catch(() => null);
   if (!created) return;
   state.current = created;
@@ -434,7 +463,7 @@ async function createNewNote(focusTarget: 'deck' | 'classic'): Promise<void> {
   state.edit = true;
   state.dirty = false;
   await refreshNotesList(created.id);
-  const target = (focusTarget === 'classic' ? $('c-text') : $('qn-d-text')) as HTMLTextAreaElement | null;
+  const target = $(focusTarget === 'classic' ? 'c-text' : 'qn-d-text');
   focusInput(target);
 }
 
@@ -522,9 +551,193 @@ function askDelete(overlay: HTMLElement | null, targetId?: string): void {
   overlay.classList.add('on');
 }
 
+async function attachPastedFile(file: File): Promise<void> {
+  if (!state.current) return;
+  const targetId = state.current.id;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+    if (!dataUrl) return;
+    const updated = await invokeTauri<NoteDetail>('notes_attach_image', {
+      id: targetId,
+      dataUrl
+    }).catch(() => null);
+    if (updated) {
+      state.current = updated;
+      await refreshNotesList(updated.id);
+      showDeckToast('Pasted image saved');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function attachClipboardFallback(): Promise<void> {
+  if (!state.current) return;
+  const updated = await invokeTauri<NoteDetail | null>('notes_attach_clipboard', { id: state.current.id }).catch(() => null);
+  if (updated) {
+    state.current = updated;
+    await refreshNotesList(updated.id);
+    showDeckToast('Pasted image saved');
+  }
+}
+
+function showNotesFeedback(msg: string): void {
+  showDeckToast(msg);
+  const meta = $('c-meta');
+  if (meta) {
+    meta.textContent = msg;
+    setTimeout(() => updateClassicMetaText(), 1400);
+  }
+}
+
+async function appendDroppedLinkToCurrentNote(url: string): Promise<void> {
+  const safe = safeHttpUrl(url);
+  if (!safe) {
+    showNotesFeedback('Not supported');
+    return;
+  }
+  if (!state.current) {
+    const created = await invokeTauri<NoteDetail>('notes_save', {
+      id: null,
+      title: 'Saved Links',
+      text: safe,
+      pin: false,
+      color: 0,
+      theme: 'default',
+      html: `<div><a class="qn-link" href="${escHtmlText(safe)}">${escHtmlText(safe)}</a></div>`
+    }).catch(() => null);
+    if (created) {
+      state.current = created;
+      state.curId = created.id;
+      await refreshNotesList(created.id);
+      showNotesFeedback('Link saved');
+    }
+    return;
+  }
+  const cur = state.current;
+  const linkDiv = `<div><a class="qn-link" href="${escHtmlText(safe)}">${escHtmlText(safe)}</a></div>`;
+  const nextText = cur.text ? `${cur.text}\n${safe}` : safe;
+  const nextHtml = cur.html ? `${cur.html}${linkDiv}` : `${cur.text ? `<div>${escHtmlText(cur.text)}</div>` : ''}${linkDiv}`;
+  cur.text = nextText;
+  cur.html = nextHtml;
+  await persistCurrent(false);
+  showNotesFeedback('Link saved');
+}
+
+async function attachDroppedFilesToCurrentNote(paths: string[]): Promise<void> {
+  const imgPaths: string[] = [];
+  const urlPaths: string[] = [];
+  let unsupportedCount = 0;
+
+  for (const raw of paths) {
+    const p = String(raw || '').trim();
+    if (!p) continue;
+    if (/\.(png|jpe?g|webp|gif)$/i.test(p)) {
+      imgPaths.push(p);
+    } else if (/\.url$/i.test(p)) {
+      urlPaths.push(p);
+    } else {
+      unsupportedCount++;
+    }
+  }
+
+  for (const up of urlPaths) {
+    const resolved = await invokeTauri<string | null>('notes_read_url_file', { path: up }).catch(() => null);
+    if (resolved) {
+      await appendDroppedLinkToCurrentNote(resolved);
+    } else {
+      unsupportedCount++;
+    }
+  }
+
+  if (imgPaths.length) {
+    let target = state.current;
+    if (!target) {
+      const created = await invokeTauri<NoteDetail>('notes_save', {
+        id: null,
+        title: 'Dropped Screenshots',
+        text: '',
+        pin: false,
+        color: 0,
+        theme: 'default',
+        html: ''
+      }).catch(() => null);
+      if (!created) return;
+      target = created;
+      state.current = created;
+      state.curId = created.id;
+    }
+    const targetId = target.id;
+    let attached = 0;
+    for (const p of imgPaths) {
+      const updated = await invokeTauri<NoteDetail>('notes_attach_path', {
+        id: targetId,
+        path: p
+      }).catch(() => null);
+      if (updated) {
+        state.current = updated;
+        attached++;
+      } else {
+        unsupportedCount++;
+      }
+    }
+    if (attached > 0) {
+      await refreshNotesList(targetId);
+      showNotesFeedback(attached === 1 ? 'Screenshot attached' : `${attached} images attached`);
+      return;
+    }
+  }
+
+  if (unsupportedCount > 0 && !urlPaths.length) {
+    showNotesFeedback('Not supported');
+  }
+}
+
+async function attachDroppedTextToCurrentNote(rawText: string): Promise<void> {
+  const lines = String(rawText || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
+  const firstUrl = lines.map((l) => safeHttpUrl(l)).find((u): u is string => !!u);
+  if (firstUrl) {
+    await appendDroppedLinkToCurrentNote(firstUrl);
+    return;
+  }
+  const clean = String(rawText || '').trim();
+  if (!clean) {
+    showNotesFeedback('Not supported');
+    return;
+  }
+  if (!state.current) {
+    const created = await invokeTauri<NoteDetail>('notes_save', {
+      id: null,
+      title: 'Quick Note',
+      text: clean,
+      pin: false,
+      color: 0,
+      theme: 'default',
+      html: `<div>${escHtmlText(clean)}</div>`
+    }).catch(() => null);
+    if (created) {
+      state.current = created;
+      state.curId = created.id;
+      await refreshNotesList(created.id);
+      showNotesFeedback('Text added');
+    }
+    return;
+  }
+  const cur = state.current;
+  cur.text = cur.text ? `${cur.text}\n${clean}` : clean;
+  cur.html = cur.html ? `${cur.html}<div>${escHtmlText(clean)}</div>` : `<div>${escHtmlText(cur.text)}</div>`;
+  await persistCurrent(false);
+  showNotesFeedback('Text added');
+}
+
 export function clearNotesShotCache(): void {
   shotCache.clear();
   state.dirty = false;
+  appState.notesPinnedOpen = false;
+  syncHoldOpenUi();
 }
 
 export function closeDeckNotes(): void {
@@ -578,46 +791,91 @@ export function syncNotesVisibilityFromSettings(): void {
 }
 
 export function initNotes(): void {
-  // Set crisp SVG icons
   const setIc = (id: string, p: string, sz = 14): void => {
     const el = $(id);
     if (el) el.innerHTML = ICON(p, sz, 1.8);
   };
+  setIc('qn-d-hold', SVG_PATHS.hold, 13);
   setIc('qn-d-snip', SVG_PATHS.snip);
   setIc('qn-d-pin', SVG_PATHS.pin);
   setIc('qn-d-copy', SVG_PATHS.copy);
   setIc('qn-d-edit', SVG_PATHS.pen);
-  setIc('qn-d-del', SVG_PATHS.trash);
   const dSave = $('qn-d-save');
-  if (dSave) dSave.innerHTML = `${ICON(SVG_PATHS.save, 12, 2)}Save`;
+  if (dSave) dSave.innerHTML = ICON(SVG_PATHS.save, 13, 1.9);
 
   setIc('c-pin', SVG_PATHS.pin, 12);
   setIc('c-snip', SVG_PATHS.snip, 13);
   setIc('c-copy', SVG_PATHS.copy, 13);
-  setIc('c-del', SVG_PATHS.trash, 13);
   const cEdit = $('c-edit-btn');
-  if (cEdit) cEdit.innerHTML = `${ICON(SVG_PATHS.pen, 12, 2)}Edit`;
+  if (cEdit) cEdit.innerHTML = ICON(SVG_PATHS.pen, 13, 1.9);
   const cSave = $('c-save-btn');
-  if (cSave) cSave.innerHTML = `${ICON(SVG_PATHS.save, 12, 2)}Save`;
+  if (cSave) cSave.innerHTML = ICON(SVG_PATHS.save, 13, 1.9);
+
+  const openNoteLink = (url: string): void => {
+    void invokeTauri('open_url', { url }).catch(() => {});
+  };
+
+  const dEd = $('qn-d-text');
+  if (dEd) {
+    deckRich = attachRichController({
+      editorEl: dEd,
+      allowThemePicker: false,
+      onLinkClick: openNoteLink,
+      onChange: (text, html) => {
+        if (!state.current) return;
+        state.current.text = text;
+        state.current.html = html;
+        state.current.updated_at_ms = Date.now();
+        state.dirty = true;
+        classicRich?.setContent(text, html);
+        renderLists();
+        updateClassicMetaText();
+      },
+      onImagePaste: (f) => void attachPastedFile(f),
+      onImagePasteFallback: () => void attachClipboardFallback()
+    });
+  }
+
+  const cEd = $('c-text');
+  if (cEd) {
+    classicRich = attachRichController({
+      editorEl: cEd,
+      allowThemePicker: false,
+      onLinkClick: openNoteLink,
+      onChange: (text, html) => {
+        if (!state.current) return;
+        state.current.text = text;
+        state.current.html = html;
+        state.current.updated_at_ms = Date.now();
+        state.dirty = true;
+        deckRich?.setContent(text, html);
+        renderLists();
+        updateClassicMetaText();
+      },
+      onImagePaste: (f) => void attachPastedFile(f),
+      onImagePasteFallback: () => void attachClipboardFallback()
+    });
+  }
 
   syncNotesVisibilityFromSettings();
   void migrateLegacyNoteIfNeeded();
 
-  // Deck top-bar Notes toggle
   $('deck-notes-btn')?.addEventListener('click', () => {
     toggleDeckNotes();
   });
 
-  // Other Deck panes close Notes via bus
   bus.on('notes:close-deck', () => closeDeckNotes());
   bus.on('notes:open-classic', () => openClassicNotes());
   bus.on('notes:clear-cache', () => clearNotesShotCache());
+  bus.on<string[]>('notes:drop-files', (paths) => void attachDroppedFilesToCurrentNote(paths));
+  bus.on<string>('notes:drop-text', (text) => void attachDroppedTextToCurrentNote(text));
   bus.on<string>('deck:close-other-panels', (who) => {
     if (who !== 'notes') closeDeckNotes();
   });
   bus.on('settings:updated', () => syncNotesVisibilityFromSettings());
 
   // Deck events
+  $('qn-d-hold')?.addEventListener('click', () => toggleHoldNotesOpen());
   $('qn-d-new')?.addEventListener('click', () => void createNewNote('deck'));
   $('qn-d-dot')?.addEventListener('click', () => void cycleColor());
   $('qn-d-pin')?.addEventListener('click', () => void togglePin());
@@ -626,14 +884,13 @@ export function initNotes(): void {
   $('qn-d-edit')?.addEventListener('click', () => {
     state.edit = true;
     syncModeUi();
-    focusInput($('qn-d-text') as HTMLTextAreaElement | null);
+    focusInput($('qn-d-text'));
   });
   $('qn-d-save')?.addEventListener('click', async () => {
     state.edit = false;
     await persistCurrent(true);
     syncModeUi();
   });
-  $('qn-d-del')?.addEventListener('click', () => askDelete($('qn-d-cf')));
   $('qn-d-pv-del')?.addEventListener('click', () => {
     if (previewShotName) void removeShotFromCurrent(previewShotName);
   });
@@ -668,18 +925,6 @@ export function initNotes(): void {
     renderLists();
   });
 
-  $('qn-d-text')?.addEventListener('input', (e) => {
-    if (!state.current) return;
-    state.current.text = (e.target as HTMLTextAreaElement).value;
-    state.current.updated_at_ms = Date.now();
-    state.dirty = true;
-    const ct = $('c-text') as HTMLTextAreaElement | null;
-    if (ct) ct.value = state.current.text;
-    renderLists();
-    updateClassicMetaText();
-    autoGrowClassic();
-  });
-
   // Classic events
   $('btn-c-new')?.addEventListener('click', () => void createNewNote('classic'));
   $('btn-c-mode')?.addEventListener('click', () => {
@@ -697,14 +942,13 @@ export function initNotes(): void {
   $('c-edit-btn')?.addEventListener('click', () => {
     state.edit = true;
     syncModeUi();
-    focusInput($('c-text') as HTMLTextAreaElement | null);
+    focusInput($('c-text'));
   });
   $('c-save-btn')?.addEventListener('click', async () => {
     state.edit = false;
     await persistCurrent(true);
     syncModeUi();
   });
-  $('c-del')?.addEventListener('click', () => askDelete($('c-cf')));
   $('c-pv-del')?.addEventListener('click', () => {
     if (previewShotName) void removeShotFromCurrent(previewShotName);
   });
@@ -741,19 +985,6 @@ export function initNotes(): void {
     renderLists();
   });
 
-  $('c-text')?.addEventListener('input', (e) => {
-    if (!state.current) return;
-    state.current.text = (e.target as HTMLTextAreaElement).value;
-    state.current.updated_at_ms = Date.now();
-    state.dirty = true;
-    const dt = $('qn-d-text') as HTMLTextAreaElement | null;
-    if (dt) dt.value = state.current.text;
-    updateClassicMetaText();
-    renderLists();
-    autoGrowClassic();
-  });
-
-  // Delete confirm buttons (shared class inside Deck & Classic modals)
   document.addEventListener('click', (e) => {
     const btn = (e.target as Element | null)?.closest('#mx-notes-body [data-c], #view-notepad [data-c]') as HTMLElement | null;
     if (!btn) return;
@@ -761,48 +992,20 @@ export function initNotes(): void {
     if (btn.dataset.c === 'yes') void confirmDeleteCurrent();
   });
 
-  // Ctrl+V screenshot paste automatically into the open note
   document.addEventListener('paste', (e) => {
     const active = document.activeElement;
-    if (!active || !active.matches('#qn-d-text, #qn-d-title, #c-text, #c-title')) return;
+    if (!active || !active.matches('#qn-d-title, #c-title')) return;
     const items = Array.from(e.clipboardData?.items || []);
     const imgItem = items.find((i) => i.type.startsWith('image/'));
-    if (!imgItem) {
-      const plain = e.clipboardData?.getData('text/plain') || '';
-      if (!plain && state.current) {
-        const targetId = state.current.id;
-        void invokeTauri<NoteDetail | null>('notes_attach_clipboard', { id: targetId }).then((updated) => {
-          if (updated) {
-            state.current = updated;
-            void refreshNotesList(updated.id);
-            showDeckToast('Pasted image saved');
-          }
-        }).catch(() => {});
+    if (imgItem) {
+      const f = imgItem.getAsFile();
+      if (f && state.current) {
+        e.preventDefault();
+        void attachPastedFile(f);
       }
-      return;
     }
-    const file = imgItem.getAsFile();
-    if (!file || !state.current) return;
-    e.preventDefault();
-    const targetId = state.current.id;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      if (!dataUrl) return;
-      const updated = await invokeTauri<NoteDetail>('notes_attach_image', {
-        id: targetId,
-        dataUrl
-      }).catch(() => null);
-      if (updated) {
-        state.current = updated;
-        await refreshNotesList(updated.id);
-        showDeckToast('Pasted image saved');
-      }
-    };
-    reader.readAsDataURL(file);
   });
 
-  // Escape closes preview overlay first, then Deck Quick Notes
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if ($('qn-d-pv')?.classList.contains('on')) {
@@ -813,12 +1016,15 @@ export function initNotes(): void {
       $('c-pv')?.classList.remove('on');
       return;
     }
+    if (appState.notesPinnedOpen) {
+      appState.notesPinnedOpen = false;
+      syncHoldOpenUi();
+    }
     if (state.deckOpen) {
       closeDeckNotes();
     }
   });
 
-  // Live sync from Settings window / Snipping Tool / Global shortcut
   listenTauri<{ action?: string; id?: string }>('notes:changed', () => {
     if (state.deckOpen || appState.currentView === 'view-notepad') {
       shotCache.clear();
@@ -859,7 +1065,7 @@ export function initNotes(): void {
         toggleDeckNotes();
       }
     } else if (typeof window.switchView === 'function') {
-      window.switchView('view-notepad', 'state-sub', 316, 240);
+      window.switchView('view-notepad', 'state-sub', 316, 292);
       openClassicNotes();
     }
   });

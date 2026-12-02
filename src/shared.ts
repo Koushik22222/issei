@@ -15,8 +15,8 @@ export const DEFAULTS: InexSettings = {
     fontStyle: 'mono', scale: 125, animations: true
   },
   notch: {
-    mode: 'smart', style: 'curved', compactContent: 'clock', musicMode: true, compactMode: true, mediaCard: 'glass', ambientGlow: true, compactGlow: true,
-    calendarTimer: true, timerSound: true, eqSync: true, eqStyle: 'bottom', eqSensitivity: 100
+    mode: 'smart', style: 'curved', compactContent: 'clock', musicMode: true, compactMode: true, mediaCard: 'glass', compactGlow: true,
+    calendarTimer: true, timerSound: true, eqSync: true, eqSensitivity: 100
   },
   sounds: {
     enabled: true,
@@ -27,19 +27,16 @@ export const DEFAULTS: InexSettings = {
   },
   deckMenu: {
     showClock: true,
-    showWeather: true,
     showStats: true,
-    showBattery: true,
     statsMode: 'sys',
-    widgetsEnabled: true,
     market1: 'BTC-USD',
     market2: '^NSEI'
   },
-  weather: { enabled: true, unit: 'C', city: '', lat: null, lon: null, alerts: true },
+  weather: { enabled: true, unit: 'C', city: '', lat: null, lon: null },
   prayer: { enabled: false, city: '', asrMethod: 'standard', masjidOverride: false,
     masjid: { fajr: '', dhuhr: '', asr: '', maghrib: '', isha: '' }, adhanSound: 'madinah', fullAdhan: true, alertLead: '0', alertRepeat: '0' },
   widgets: { enabled: true, left: 'weather', right: 'ram' },
-  notes: { enabled: true, shortcut: 'Ctrl+Alt+N', phoneSync: false },
+  notes: { enabled: true, shortcut: 'Ctrl+Alt+N' },
   menu: {
     actionTiles: ['awake', 'snip', 'calendar', 'timer', 'clipboard', 'lock', 'settings']
   },

@@ -1,8 +1,4 @@
-// Spotlight Search native side: finds installed browsers and opens a URL in a specific one.
-// It only launches the chosen browser with the URL. It never touches the system default browser.
-// Register in the Tauri builder: `mod spotlight;` and add
-//   spotlight::spotlight_detect_browsers, spotlight::spotlight_open
-// to tauri::generate_handler![...].
+//! Installed browser detection and safe http(s) URL launching for Spotlight.
 
 use serde::Serialize;
 use std::path::PathBuf;
@@ -14,8 +10,7 @@ pub struct InstalledBrowser {
     pub path: String,
 }
 
-// (id, executable paths relative to Program Files / Program Files (x86) / %LOCALAPPDATA%)
-const BROWSERS: &[(&str, &[&str])] = &[
+pub(crate) const BROWSERS: &[(&str, &[&str])] = &[
     ("chrome", &["Google\\Chrome\\Application\\chrome.exe"]),
     ("edge", &["Microsoft\\Edge\\Application\\msedge.exe"]),
     ("firefox", &["Mozilla Firefox\\firefox.exe"]),
@@ -32,7 +27,7 @@ fn roots() -> Vec<PathBuf> {
         .collect()
 }
 
-fn find_exe(id: &str) -> Option<PathBuf> {
+pub(crate) fn find_exe(id: &str) -> Option<PathBuf> {
     let (_, rels) = BROWSERS.iter().find(|(bid, _)| *bid == id)?;
     for root in roots() {
         for &rel in *rels {

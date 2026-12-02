@@ -47,6 +47,11 @@ select, select option, input, textarea {
   width: 5px;
   height: 5px;
 }
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
 *::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -363,9 +368,9 @@ body {
 
 .island.state-drop     { width: 195px; height: 86px; border-style: none dashed dashed dashed; border-top-width: 0; }
 .island.state-control  { width: 312px; height: 288px; }
-.island.state-tray     { width: 312px; height: 214px; }
-.island.state-tray.picker-open { height: 248px; }
-.island.state-sub      { width: 312px; height: 204px; }
+.island.state-tray     { width: 312px; height: 288px; }
+.island.state-tray.picker-open { height: 288px; }
+.island.state-sub      { width: 312px; height: 288px; }
 .island.state-sub.audio-view { width: 312px; height: 162px; }
 .island.state-media    { width: 312px; height: 162px; }
 .island.state-media.vol-open { height: 218px; }
@@ -1328,30 +1333,6 @@ body {
   padding-bottom: 12px;
   position: relative;
   overflow: hidden;
-}
-
-.media-ambient-wave {
-  position: absolute;
-  inset: -35%;
-  background:
-    radial-gradient(circle at 30% 35%, rgba(var(--amb), 0.88) 0%, transparent 55%),
-    radial-gradient(circle at 75% 65%, rgba(var(--amb), 0.68) 0%, transparent 60%);
-  filter: blur(22px);
-  animation: none;
-  pointer-events: none;
-  z-index: 0;
-}
-.media-ambient-card.is-playing .media-ambient-wave,
-#view-media.is-playing .media-ambient-wave {
-  animation: ambientWave 6s ease-in-out infinite alternate;
-}
-.media-ambient-card.no-ambient .media-ambient-wave {
-  display: none;
-}
-@keyframes ambientWave {
-  0%   { transform: scale(1) translate(-4%, -3%) rotate(0deg); }
-  50%  { transform: scale(1.12) translate(4%, 4%) rotate(6deg); }
-  100% { transform: scale(1.04) translate(-2%, 5%) rotate(-4deg); }
 }
 
 .media-top, .media-timeline, .media-transport, .media-vol-row {
@@ -2846,7 +2827,7 @@ body {
   padding: 6px 10px 10px; font-family: var(--font-main); color: inherit;
   box-sizing: border-box; overflow: hidden;
 }
-#view-control-deck button:not(.mx-q):not(.mx-icon-btn):not(.mx-card):not(.mx-tile):not(.pair-btn):not(.prompt-accept-btn):not(.prompt-decline-btn) {
+:where(#view-control-deck button:not(.mx-q):not(.mx-icon-btn):not(.mx-card):not(.mx-tile):not(.pair-btn):not(.prompt-accept-btn):not(.prompt-decline-btn)) {
   font-family: inherit; color: inherit; border: 0; background: none; cursor: pointer;
 }
 #view-control-deck .mx-card,
@@ -3283,10 +3264,10 @@ body {
 .mx-s-val { position: absolute; right: 10px; z-index: 2; pointer-events: none; font-size: 9.5px; font-weight: 600; color: #fff; mix-blend-mode: difference; font-variant-numeric: tabular-nums; }
 
 /* Quick action strip (24px) */
-.mx-quick { display: flex; align-items: center; justify-content: space-between; height: 24px; }
+.mx-quick { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 24px; }
 .mx-q,
 #view-control-deck .mx-q {
-  width: 48px; height: 24px; border-radius: 12px; display: grid; place-items: center;
+  flex: 1; min-width: 0; max-width: 48px; height: 24px; border-radius: 12px; display: grid; place-items: center;
   color: var(--menu-fg-dim);
   background: color-mix(in srgb, var(--menu-fg) 12%, transparent);
   transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
@@ -3444,14 +3425,8 @@ body {
 }
 #view-media::after { background: #fff; }
 
-/* Album-coloured ears follow the media panel and overlap its borderless edge. */
-
-/* Notch player glow: as subtle as the Deck card. */
-#view-media .media-ambient-wave { opacity: 0.38; }
-
 /* ==================== NOTCH MEDIA POPUP: follows Island Color like the Control Deck media card ==================== */
-/* Surface, text and ears all come from the menu colour (= Island Color). The album glow stays, but fades out towards the top edge
-   so the bezel ears (plain menu colour) meet the panel without a visible seam. */
+/* Surface, text and ears all come from the menu colour (= Island Color). */
 .island.state-media,
 .island.state-sub.audio-view {
   background: var(--menu-bg);
@@ -3461,11 +3436,6 @@ body {
 #view-media.media-ambient-card {
   background: transparent;
   color: var(--menu-fg);
-}
-#view-media .media-ambient-wave {
-  opacity: 0.14;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
-          mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
 }
 #view-media .media-cover { background: color-mix(in srgb, var(--menu-fg) 12%, transparent); border-color: color-mix(in srgb, var(--menu-fg) 18%, transparent); }
 #view-media .media-meta strong { color: var(--menu-fg); text-shadow: none; }
@@ -3479,15 +3449,6 @@ body {
 #view-media .media-vol-row input[type="range"] { accent-color: var(--menu-fg); }
 #view-media::after { background: var(--menu-fg); }
 #m-art-fallback { stroke: currentColor; }
-
-/* The generic ".view.active > *" entrance ("rise") animated the glow layer's opacity 0 -> 1, so for a third of a second the album glow
-   was far stronger than its resting 0.32: the popup opened grey and then lightened (looked cut / not synced). The glow gets its own
-   entrance that ends exactly on its resting opacity. */
-@keyframes mediaWaveIn { from { opacity: 0; } to { opacity: 0.14; } }
-#view-media.view.active > .media-ambient-wave {
-  animation: mediaWaveIn 0.5s ease both;
-  animation-delay: 0s;
-}
 
 /* Keep the notch border transparent across every HUD, status popup, and return transition so no light edge flashes while shrinking. */
 .island.state-media,
@@ -3967,7 +3928,7 @@ body {
 .island:not(.no-anim) .mx-widget-card { transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
 .island:not(.no-anim) .mx-widget-card.wg-click:hover { transform: scale(1.015); border-color: rgba(255,255,255,.22); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
 .island:not(.no-anim) .mx-widget-card.wg-click:active { transform: scale(0.985); }
-.island:not(.no-anim) .wg-go:hover { transform: scale(1.06); box-shadow: 0 4px 14px rgba(10, 132, 255, 0.5); }
+.island:not(.no-anim) .wg-go:hover { transform: scale(1.04); box-shadow: 0 4px 14px rgba(10, 132, 255, 0.5); }
 .island:not(.no-anim) .wg-go:active { transform: scale(0.95); }
 .island:not(.no-anim) .wg-ring-fg { transition: stroke-dashoffset 0.6s cubic-bezier(.2,.8,.2,1); }
 .island:not(.no-anim) #wg-cur-swap { transition: transform 0.3s ease; }
@@ -4001,12 +3962,12 @@ body {
 #wg-speed.done .wg-phase { color: #30d158; }
 .wg-sp { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; }
 .wg-go {
-  position: relative; flex: none; width: 42px; height: 42px; margin-left: 3px; border-radius: 50%; padding: 0;
+  position: relative; flex: none; width: 40px; height: 40px; margin-left: 4px; border-radius: 50%; padding: 0;
   display: grid; place-items: center; cursor: pointer;
   background: #0a84ff; color: #fff; box-shadow: 0 2px 10px rgba(10, 132, 255, 0.35); border: 0;
   transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
-.wg-go svg { position: absolute; inset: -3px; width: 48px; height: 48px; pointer-events: none; }
+.wg-go svg { position: absolute; inset: -4px; width: 48px; height: 48px; overflow: visible; pointer-events: none; }
 .wg-go-track { fill: none; stroke: transparent; stroke-width: 2.5; }
 .wg-go-arc { fill: none; stroke: #0a84ff; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 138.23; stroke-dashoffset: 138.23; opacity: 0; transition: stroke-dashoffset 0.25s linear, opacity 0.2s ease; }
 .wg-go > span { position: relative; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
@@ -4759,15 +4720,6 @@ body {
   background: var(--menu-fg);
 }
 
-.island[data-eq-style="center"] .c-equalizer,
-.island[data-eq-style="center"] .m-eq {
-  align-items: center;
-}
-.island[data-eq-style="center"] .c-equalizer span,
-.island[data-eq-style="center"] .m-eq span {
-  transform-origin: 50% 50%;
-}
-
 /* Feature: media-glass/media-glass.css */
 /* Glass-style media card & sound switcher. Only active while #view-media / #view-audio has .mgl-mode (setting notch.mediaCard = glass).
    Independent frosted surface (never synced with notchColor); Floating keeps rounded pill, Bezel/Curved keep clean Classic corners without ears. */
@@ -5103,7 +5055,7 @@ body {
   pointer-events: none;
 }
 
-.qn-bar { flex: none; display: flex; align-items: center; gap: 3px; height: 20px; }
+.qn-bar { flex: none; display: flex; align-items: center; gap: 3px; height: 22px; }
 .qn-ib {
   width: 20px;
   height: 20px;
@@ -5115,17 +5067,32 @@ body {
   border: 0;
   cursor: pointer;
   padding: 0;
-  transition: background 0.14s, color 0.14s;
+  flex: none;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s, filter 0.14s;
 }
 .qn-ib:hover { background: rgba(255, 255, 255, 0.10); color: var(--menu-fg); }
-.qn-ib.on { color: #ff9f0a; }
+.qn-ib.on { color: #ff6961; filter: drop-shadow(0 0 4px rgba(255, 105, 97, 0.45)); }
 .qn-ib.on svg { fill: currentColor; }
-.qn-ib.del:hover { color: #ff453a; background: rgba(255, 69, 58, 0.14); }
+#qn-d-hold {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--menu-fg-dim);
+}
+#qn-d-hold:hover { background: rgba(255, 255, 255, 0.10); color: var(--menu-fg); }
+#qn-d-hold.on {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.45));
+}
+#qn-d-hold.on svg { fill: none; }
 .qn-svb {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  height: 20px;
+  height: 19px;
   padding: 0 9px;
   border-radius: 10px;
   font-size: 9.5px;
@@ -5134,6 +5101,24 @@ body {
   color: #fff;
   border: 0;
   cursor: pointer;
+  flex: none;
+}
+.qn-svb.ic {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--menu-fg);
+}
+.qn-svb.ic:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff;
+  filter: none;
+}
+#view-notepad .qn-svb.ic {
+  width: 22px;
+  height: 20px;
 }
 .qn-svb:hover { filter: brightness(1.12); }
 
@@ -5181,11 +5166,22 @@ body {
   caret-color: transparent;
 }
 .qn-cdot { width: 8px; height: 8px; border-radius: 50%; flex: none; cursor: pointer; }
-.qn-sep { width: 1px; height: 12px; background: rgba(255, 255, 255, 0.09); margin: 0 2px; }
 
-.qn-text {
+.qn-scroll-body {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+.qn-scroll-body::-webkit-scrollbar { display: none; }
+
+.qn-text {
+  flex: 1 0 auto;
+  min-height: 26px;
   width: 100%;
   resize: none;
   outline: 0;
@@ -5194,33 +5190,26 @@ body {
   color: #e8e8ee;
   font: 400 10.5px/1.45 Inter, system-ui, sans-serif;
   padding: 2px 0;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  overflow-y: visible;
   user-select: text;
 }
-.qn-text[readonly], .cnote-text[readonly] {
-  cursor: default;
-  caret-color: transparent;
-}
-.qn-text:not([readonly]) { background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 4px 7px; }
 
 .qn-thumbs {
   flex: none;
-  height: 34px;
+  height: auto;
+  margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
 }
 .qn-thumbs:empty { display: none; }
 .qn-th {
   position: relative;
   flex: none;
-  width: 50px;
-  height: 32px;
+  width: 58px;
+  height: 38px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   background-color: #111;
   background-size: cover;
   background-position: center;
@@ -5449,7 +5438,6 @@ body {
 }
 .qn-cbtn:hover { background: rgba(150, 150, 160, 0.2); }
 .qn-cbtn.ic { width: 24px; padding: 0; justify-content: center; }
-.qn-cbtn.del:hover { color: #ff453a; }
 .qn-cbtn.red { background: #ff453a; border-color: #ff453a; color: #fff; }
 
 .qn-clist {
@@ -5503,6 +5491,116 @@ body {
 }
 .qn-cprev-h { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 700; }
 
+/* ===== Rich Text Editor, Card Theme Surface & Inline Strip ===== */
+#qn-d-editor-card,
+.cnote-box {
+  position: relative;
+  isolation: isolate;
+}
+.qn-theme-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.qn-theme-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.65) 100%);
+  opacity: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.has-theme-bg > .qn-theme-scrim { opacity: 1; }
+
+#qn-d-editor-card.drop-hover,
+.cnote-box.drop-hover {
+  border-color: #0a84ff;
+  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.65);
+}
+
+.qn-rich-ed {
+  overflow-y: visible;
+  word-break: break-word;
+  outline: 0;
+}
+.qn-rich-ed:empty::before {
+  content: attr(data-ph);
+  color: rgba(255, 255, 255, 0.36);
+  pointer-events: none;
+}
+.qn-rich-ed.is-ro {
+  cursor: default;
+  caret-color: transparent;
+}
+
+.qn-rich-ed [data-fg="coral"] { color: #ff7a70; }
+.qn-rich-ed [data-fg="amber"] { color: #ffd447; }
+.qn-rich-ed [data-fg="mint"]  { color: #5ce07d; }
+.qn-rich-ed [data-fg="sky"]   { color: #64b5ff; }
+.qn-rich-ed [data-fg="plum"]  { color: #d685ff; }
+
+.qn-rich-ed [data-hl="yellow"] { background: rgba(255, 212, 59, 0.28); border-radius: 3px; padding: 0 3px; }
+.qn-rich-ed [data-hl="green"]  { background: rgba(64, 210, 110, 0.26); border-radius: 3px; padding: 0 3px; }
+.qn-rich-ed [data-hl="blue"]   { background: rgba(56, 165, 255, 0.28); border-radius: 3px; padding: 0 3px; }
+.qn-rich-ed [data-hl="pink"]   { background: rgba(255, 92, 148, 0.28); border-radius: 3px; padding: 0 3px; }
+
+.qn-rich-ed .chk-row { display: flex; align-items: flex-start; gap: 5px; }
+.qn-rich-ed .chk-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 3px;
+  border: 1.3px solid currentColor;
+  font-size: 8.5px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  flex: none;
+  opacity: 0.85;
+}
+.qn-rich-ed .chk-row.done .chk-txt { text-decoration: line-through; opacity: 0.55; }
+
+.qn-rich-ed a.qn-link {
+  color: #5ac8fa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  word-break: break-all;
+}
+.qn-rich-ed a.qn-link:hover { color: #8ad8ff; }
+
+.qn-rich-ed .ni {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -2px;
+  margin-right: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  color: inherit;
+  background: rgba(140, 140, 150, 0.16);
+  user-select: none;
+}
+.qn-rich-ed .ni svg {
+  width: 10px;
+  height: 10px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Feature: privacy-dot/privacy-dot.css */
 /* Privacy Dot Feature CSS */
 .priv-dot {
@@ -5527,33 +5625,125 @@ body {
 }
 
 /* Feature: spotlight/spotlight.css */
-/* Spotlight Search card (deck menu, left column). Brand colours are the browsers' own, no animated colour. */
+/* Spotlight Smart Search card (deck menu, left column). Exact compact footprint, CPU/RAM untouched below. */
 .mx-spotlight { flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; overflow: hidden; }
-.sp-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 2px; border-radius: 12px; background: color-mix(in srgb, var(--menu-fg) 10%, transparent); }
-.sp-go { flex: none; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; color: var(--menu-fg-dim); cursor: pointer; outline: none; transition: color 0.15s ease, background 0.15s ease; }
+.sp-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 2px; border-radius: 12px; background: color-mix(in srgb, var(--menu-fg) 10%, transparent); }
+.sp-go { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--menu-fg-dim); cursor: pointer; outline: none; transition: color 0.15s ease, background 0.15s ease; }
 .sp-go:hover, .sp-go:focus-visible { color: var(--menu-fg); background: color-mix(in srgb, var(--menu-fg) 12%, transparent); }
 .sp-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--menu-fg); font: inherit; font-size: 12px; }
 .sp-input::placeholder { color: var(--menu-fg-dim); }
 
-/* Keep 1-2 browsers completely free of scrollbars; reveal a slim scrollbar when 3+ browsers exist. */
-.sp-list { flex: 1; min-height: 0; overflow-y: hidden; overflow-x: hidden; display: flex; flex-direction: column; gap: 1px; }
+.sp-browser-btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--menu-fg) 7%, transparent);
+  cursor: pointer;
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+.sp-browser-btn:hover { background: color-mix(in srgb, var(--menu-fg) 15%, transparent); }
+.sp-browser-btn.open {
+  background: color-mix(in srgb, var(--menu-fg) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--menu-fg) 35%, transparent);
+}
+
+/* Results / browser list container inside the fixed 50px lower region */
+.sp-list { flex: 1; min-height: 0; overflow-y: hidden; overflow-x: hidden; display: flex; flex-direction: column; gap: 2px; }
 .sp-list.can-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--menu-fg) 18%, transparent) transparent;
 }
-.sp-list.can-scroll::-webkit-scrollbar { width: 2.5px; }
+.sp-list.can-scroll::-webkit-scrollbar { width: 3px; }
+.sp-list.can-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .sp-list.can-scroll::-webkit-scrollbar-track { background: transparent; }
 .sp-list.can-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--menu-fg) 18%, transparent);
-  border-radius: 2px;
+  background: color-mix(in srgb, var(--menu-fg) 22%, transparent);
+  border-radius: 3px;
 }
 .sp-list.can-scroll:hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--menu-fg) 32%, transparent);
+  background: color-mix(in srgb, var(--menu-fg) 36%, transparent);
 }
-.sp-row { flex: none; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 6px; border-radius: 8px; font-size: 12px; color: var(--menu-fg); cursor: pointer; user-select: none; }
+
+.sp-idle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--menu-fg) 38%, transparent);
+  user-select: none;
+}
+
+/* Single exact match detail card */
+.sp-detail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--menu-fg) 10%, transparent);
+  cursor: pointer;
+}
+.sp-detail:hover { background: color-mix(in srgb, var(--menu-fg) 16%, transparent); }
+.sp-detail-ico {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--menu-fg) 8%, transparent);
+  display: grid;
+  place-items: center;
+  color: var(--menu-fg);
+  overflow: hidden;
+}
+.sp-detail-ico img.sp-real-ico { width: 20px; height: 20px; object-fit: contain; display: block; }
+.sp-detail-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sp-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.sp-detail-name { font-size: 11.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--menu-fg); }
+.sp-detail-kind {
+  flex: none;
+  font-size: 8.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--menu-fg) 75%, transparent);
+  background: color-mix(in srgb, var(--menu-fg) 10%, transparent);
+  padding: 1px 5px;
+  border-radius: 5px;
+  text-transform: capitalize;
+}
+.sp-detail-path { font-size: 9px; color: var(--menu-fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Compact multi-match search rows */
+.sp-item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 1px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.sp-item:hover { background: color-mix(in srgb, var(--menu-fg) 8%, transparent); }
+.sp-item.sel { background: color-mix(in srgb, var(--menu-fg) 15%, transparent); }
+.sp-item-ico { flex: none; width: 15px; height: 15px; display: grid; place-items: center; color: var(--menu-fg-dim); overflow: hidden; }
+.sp-item.sel .sp-item-ico { color: var(--menu-fg); }
+.sp-item-ico img.sp-real-ico { width: 15px; height: 15px; object-fit: contain; display: block; }
+.sp-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; line-height: 1.05; }
+.sp-item-name { font-size: 10.5px; font-weight: 600; color: var(--menu-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-item-path { font-size: 8px; color: var(--menu-fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Browser picker rows */
+.sp-row { flex: none; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 6px; border-radius: 8px; font-size: 11.5px; color: var(--menu-fg); cursor: pointer; user-select: none; }
 .sp-row:hover { background: color-mix(in srgb, var(--menu-fg) 8%, transparent); }
 .sp-row.sel { background: color-mix(in srgb, var(--sp-c) 18%, transparent); }
 .sp-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

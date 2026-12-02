@@ -203,7 +203,7 @@ export function syncAwakeUi(): void {
 }
 
 export const DEFAULT_ACTION_TILES = ['awake', 'snip', 'calendar', 'timer', 'clipboard', 'lock', 'settings'];
-export const DECK_ACTIVE_TILES = ['awake', 'clipboard', 'timer', 'calendar', 'snip'];
+export const DECK_ACTIVE_TILES = ['awake', 'clipboard', 'timer', 'calendar', 'snip', 'lock'];
 
 export function getActiveQuickTiles(): string[] {
   const SET = loadSettings();
@@ -265,22 +265,22 @@ export function renderQuickActionTiles(): void {
       });
     } else if (id === 'calendar') {
       btn.addEventListener('click', () => {
-        switchView('view-calendar', 'state-sub', 316, 225);
+        switchView('view-calendar', 'state-sub', 316, 292);
         renderCalendarGrid();
       });
     } else if (id === 'timer') {
       btn.classList.toggle('active', !!appState.timerRunning);
       btn.addEventListener('click', () => {
-        switchView('view-timer', 'state-sub', 316, 200);
+        switchView('view-timer', 'state-sub', 316, 292);
       });
     } else if (id === 'alarm') {
       btn.addEventListener('click', () => {
-        switchView('view-alarm', 'state-sub', 316, 238);
+        switchView('view-alarm', 'state-sub', 316, 292);
         openAlarmView();
       });
     } else if (id === 'clipboard') {
       btn.addEventListener('click', () => {
-        switchView('view-clipboard', 'state-sub', ISLAND_WIN_W, 260);
+        switchView('view-clipboard', 'state-sub', 316, 292);
         openClipboardView();
       });
     } else if (id === 'lock') {
@@ -291,7 +291,7 @@ export function renderQuickActionTiles(): void {
       btn.addEventListener('click', () => invokeTauri('restart_app'));
     } else if (id === 'notepad') {
       btn.addEventListener('click', () => {
-        switchView('view-notepad', 'state-sub', 316, 240);
+        switchView('view-notepad', 'state-sub', 316, 292);
         bus.emit('notes:open-classic');
       });
     } else if (id === 'drop') {
@@ -670,9 +670,6 @@ export function initControls(): void {
     else openDeckTrayView(false);
   });
 
-  document.getElementById('deck-lock-btn')?.addEventListener('click', () => {
-    invokeTauri('lock_screen');
-  });
   document.getElementById('deck-settings-btn')?.addEventListener('click', () => {
     invokeTauri('open_settings');
   });
@@ -687,6 +684,7 @@ export function initControls(): void {
         goCompact();
         invokeTauri('take_snip');
       } else if (act === 'calendar') openDeckSub('view-calendar', 'Calendar', 'bottom');
+      else if (act === 'lock') invokeTauri('lock_screen');
     });
   });
 

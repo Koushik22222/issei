@@ -19,6 +19,7 @@ import type { TrayFileItem } from '../../../types/models.js';
 export interface NativeDropPayload {
   type: 'enter' | 'over' | 'leave' | 'drop' | string;
   paths?: string[];
+  text?: string;
   position?: { x: number; y: number };
 }
 
@@ -316,7 +317,32 @@ export async function addDroppedPaths(paths: string[], target?: string): Promise
 
 let dropLeaveTimeout: ReturnType<typeof setTimeout> | undefined;
 
+function routeDropToNotes(p: NativeDropPayload, box: HTMLElement | null): boolean {
+  if (p.type === 'enter' || p.type === 'over') {
+    clearTimeout(dropLeaveTimeout);
+    box?.classList.add('drop-hover');
+    return true;
+  }
+  if (p.type === 'leave') {
+    clearTimeout(dropLeaveTimeout);
+    box?.classList.remove('drop-hover');
+    return true;
+  }
+  if (p.type === 'drop') {
+    clearTimeout(dropLeaveTimeout);
+    box?.classList.remove('drop-hover');
+    if (p.paths && p.paths.length) bus.emit('notes:drop-files', p.paths);
+    else if (p.text && p.text.trim()) bus.emit('notes:drop-text', p.text.trim());
+    return true;
+  }
+  return false;
+}
+
 export function onNativeDropDeck(p: NativeDropPayload): void {
+  const deckEl = document.getElementById('view-control-deck');
+  if (appState.currentView === 'view-control-deck' && deckEl?.classList.contains('notes-open')) {
+    if (routeDropToNotes(p, document.getElementById('qn-d-editor-card'))) return;
+  }
   if (p.type === 'enter' || p.type === 'over') {
     clearTimeout(dropLeaveTimeout);
     if (appState.draggingOut) return;
@@ -354,6 +380,9 @@ export function onNativeDropDeck(p: NativeDropPayload): void {
 export function onNativeDrop(p: NativeDropPayload | null | undefined): void {
   if (!p) return;
   if (p2pNativeDrop(p)) return;
+  if (appState.currentView === 'view-notepad') {
+    if (routeDropToNotes(p, document.getElementById('c-note-box'))) return;
+  }
   if (isDeckMenu()) {
     onNativeDropDeck(p);
     return;
@@ -403,7 +432,7 @@ export function openTrayView(): void {
   document.getElementById('tray-peer-picker')?.classList.add('hidden');
   updateTrayUI();
   if (typeof window.switchView === 'function') {
-    window.switchView('view-tray', 'state-tray', 316, 218);
+    window.switchView('view-tray', 'state-tray', 316, 292);
   }
 }
 
@@ -629,19 +658,20 @@ export function initTray(): void {
   setTimeout(registerDrop, 1000);
   setTimeout(registerDrop, 3000);
 
-  const getEventData = (e: unknown): { paths?: string[]; position?: { x: number; y: number } } => {
-    const evObj = e as { payload?: { paths?: string[]; position?: { x: number; y: number } } } | null;
+  const getEventData = (e: unknown): { paths?: string[]; text?: string; position?: { x: number; y: number } } => {
+    const evObj = e as { payload?: { paths?: string[]; text?: string; position?: { x: number; y: number } } } | null;
     const p = (evObj && evObj.payload !== undefined) ? evObj.payload : e;
-    const rec = p as { paths?: string[]; position?: { x: number; y: number } } | string[] | null;
+    const rec = p as { paths?: string[]; text?: string; position?: { x: number; y: number } } | string[] | null;
     return {
       paths: (!Array.isArray(rec) ? rec?.paths : undefined) || (Array.isArray(rec) ? rec : undefined),
+      text: !Array.isArray(rec) ? rec?.text : undefined,
       position: !Array.isArray(rec) ? rec?.position : undefined
     };
   };
 
   listenTauri('shelf-drag-enter', (e) => {
     const d = getEventData(e);
-    onNativeDrop({ type: 'enter', paths: d.paths, position: d.position });
+    onNativeDrop({ type: 'enter', paths: d.paths, text: d.text, position: d.position });
   });
   listenTauri('shelf-drag-over', (e) => {
     const d = getEventData(e);
@@ -652,7 +682,7 @@ export function initTray(): void {
   });
   listenTauri('shelf-drag-drop', (e) => {
     const d = getEventData(e);
-    onNativeDrop({ type: 'drop', paths: d.paths, position: d.position });
+    onNativeDrop({ type: 'drop', paths: d.paths, text: d.text, position: d.position });
   });
 
   type DragDropHost = {
@@ -725,7 +755,8 @@ export function initTray(): void {
         if (fp) paths.push(fp);
       }
     }
-    if (paths.length) onNativeDrop({ type: 'drop', paths });
+    const text = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '';
+    if (paths.length || text.trim()) onNativeDrop({ type: 'drop', paths, text: text.trim() });
   });
 
   const scrollTrayList = (e: WheelEvent): void => {

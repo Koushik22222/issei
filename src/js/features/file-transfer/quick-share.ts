@@ -67,7 +67,7 @@ let lastSendSuccess = false;
 let selListOpen = false;
 
 export const DROP_W = 316;
-export const DROP_H = 208;
+export const DROP_H = 292;
 
 export function fileCategory(name: string): string {
   const ext = (name || '').split('.').pop()?.toLowerCase() || '';

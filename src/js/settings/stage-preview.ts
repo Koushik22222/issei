@@ -96,11 +96,6 @@ export function playStagePreview(kind: string | undefined): void {
     restore(2200);
     return;
   }
-  if (kind === 'notif-weather') {
-    host.innerHTML = stage(`<div class="pv-anim-play">${hud('alert-triangle', 'tone-d', 'Severe Thunderstorm', 'Danger \u2022 Warning Nearby')}</div>`, 'pv-playing');
-    restore(2200);
-    return;
-  }
   if (kind === 'notif-mic') {
     const inner = `<span class="side-l"><span class="dim">28\u00B0C</span><span class="pd pv-dot-pulse"></span></span><span>${clockText()}</span><span class="dim">Mic active</span>`;
     host.innerHTML = stage(`<div class="pv-anim-play">${pill(inner, 'sp', 236, true)}</div>`, 'pv-playing');

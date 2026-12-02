@@ -420,7 +420,7 @@ export function weatherWanted(): boolean {
   if (!(SET.weather && SET.weather.enabled)) return false;
   const compactNeedsWeather = ['weather', 'cycle'].includes(SET.notch?.compactContent || '');
   const isDeck = !SET.appearance || SET.appearance.menuLayout === 'deck';
-  const deckNeedsWeather = isDeck && (!SET.deckMenu || SET.deckMenu.showWeather !== false);
+  const deckNeedsWeather = isDeck;
   const w = SET.widgets || ({} as Partial<typeof SET.widgets>);
   const hoverNeedsWeather = w.enabled !== false && (w.left === 'weather' || w.right === 'weather');
   return compactNeedsWeather || deckNeedsWeather || hoverNeedsWeather;
@@ -496,59 +496,6 @@ export function renderWidgets(): void {
   if (topRam) topRam.innerHTML = right;
   if (calRam) calRam.innerHTML = right;
   syncDeckWeatherUI();
-}
-
-let lastWeatherAlertTime = 0;
-let lastWeatherAlertKey = '';
-try {
-  const sv = JSON.parse(localStorage.getItem('inex.weather.alert') || 'null') as { t?: number; k?: string } | null;
-  if (sv && typeof sv.t === 'number') {
-    lastWeatherAlertTime = sv.t;
-    lastWeatherAlertKey = String(sv.k || '');
-  }
-} catch (err) {
-  console.warn('Storage read error:', err);
-}
-
-export function wxAlertFor(code: number, windKmh: number, aqi: number | null): { key: string; icon: string; title: string } | null {
-  if (code === 95 || code === 96 || code === 99) return { key: 'storm', icon: 'storm', title: 'Severe Thunderstorm' };
-  if (code === 75 || code === 86) return { key: 'snow', icon: 'cloud', title: 'Blizzard Warning' };
-  if (code === 65 || code === 82) return { key: 'rain', icon: 'cloud', title: 'Heavy Rain Alert' };
-  if (windKmh > 50) return { key: 'wind', icon: 'alert', title: 'High Wind Warning' };
-  if (typeof aqi === 'number' && aqi > 150) return { key: 'aqi', icon: 'alert', title: 'Hazardous Air Quality Alert' };
-  return null;
-}
-
-export async function weatherCheckAlerts(loc: WeatherLocation, code: number, windKmh: number): Promise<void> {
-  const SET = loadSettings();
-  if (!(SET.weather && SET.weather.alerts !== false)) return;
-  let a = wxAlertFor(code, windKmh, null);
-  if (!a) {
-    let aqi: number | null = null;
-    try {
-      const r = await wxFetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=us_aqi&timezone=auto`);
-      if (r.ok) {
-        const v = ((await r.json()) as { current?: { us_aqi?: number } })?.current?.us_aqi;
-        if (typeof v === 'number') aqi = Math.round(v);
-      }
-    } catch (err) {
-      console.warn('AQI fetch failed:', err);
-    }
-    a = wxAlertFor(code, windKmh, aqi);
-  }
-  if (!a) return;
-  const now = Date.now();
-  if (a.key === lastWeatherAlertKey && now - lastWeatherAlertTime < 30 * 60 * 1000) return;
-  lastWeatherAlertKey = a.key;
-  lastWeatherAlertTime = now;
-  try {
-    localStorage.setItem('inex.weather.alert', JSON.stringify({ k: a.key, t: now }));
-  } catch (err) {
-    console.warn('Storage write failed:', err);
-  }
-  if (!appState.transferring && !appState.prompting && !appState.lockerPrompting && !document.getElementById('anim-radar-card')) {
-    bus.emit('toast:show', { icon: a.icon, title: a.title, ms: 4000 });
-  }
 }
 
 export async function refreshWeather(): Promise<void> {
@@ -638,7 +585,6 @@ export async function refreshWeather(): Promise<void> {
       loc,
       syncDeckData: true,
     });
-    weatherCheckAlerts(loc, code, windKmh).catch((err) => console.warn('Weather check alert rejected:', err));
   } finally {
     weather.busy = false;
   }

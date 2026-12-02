@@ -269,9 +269,6 @@
           <button id="deck-notes-btn" class="mx-icon-btn" title="Quick Notes">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8z"/><path d="M15 3v5h5"/><path d="M8 13h8M8 17h5"/></svg>
           </button>
-          <button id="deck-lock-btn" class="mx-icon-btn" title="Lock">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          </button>
           <button id="deck-settings-btn" class="mx-icon-btn" title="Settings">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
@@ -366,6 +363,7 @@
             <button class="mx-q" data-action="timer" title="Timer"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></button>
             <button class="mx-q" data-action="snip" title="Snip Tool"><svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></button>
             <button class="mx-q" data-action="calendar" title="Calendar"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
+            <button class="mx-q" data-action="lock" title="Lock PC"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
           </div>
         </div>
 
@@ -394,16 +392,17 @@
         <div class="nc" id="qn-d-editor-card">
           <div class="qn-bar">
             <div class="qn-title-wrap"><span class="qn-cdot" id="qn-d-dot" title="Tag colour"></span><input id="qn-d-title" placeholder="Untitled" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" /></div>
+            <button class="qn-ib hold" id="qn-d-hold" title="Keep Quick Notes open while dropping" style="display:none"></button>
             <button class="qn-ib" id="qn-d-snip" title="Screenshot / Snip (or Ctrl+V)"></button>
             <button class="qn-ib" id="qn-d-pin" title="Pin note"></button>
             <button class="qn-ib" id="qn-d-copy" title="Copy note"></button>
             <button class="qn-ib" id="qn-d-edit" title="Edit"></button>
-            <button class="qn-svb" id="qn-d-save" title="Save" style="display:none"></button>
-            <span class="qn-sep"></span>
-            <button class="qn-ib del" id="qn-d-del" title="Delete note"></button>
+            <button class="qn-svb ic" id="qn-d-save" title="Save" style="display:none"></button>
           </div>
-          <textarea class="qn-text" id="qn-d-text" placeholder="Type, or Ctrl+V a screenshot…" spellcheck="false"></textarea>
-          <div class="qn-thumbs" id="qn-d-thumbs"></div>
+          <div class="qn-scroll-body" id="qn-d-scroll">
+            <div class="qn-text qn-rich-ed is-ro" id="qn-d-text" contenteditable="false" data-ph="Type, or Ctrl+V / drop a screenshot…" spellcheck="false"></div>
+            <div class="qn-thumbs" id="qn-d-thumbs"></div>
+          </div>
           <div class="qn-toast" id="qn-d-toast"></div>
           <div class="qn-cf" id="qn-d-cf"><div class="qn-cfb"><b>Delete this note?</b><span>Its screenshots are deleted too. This cannot be undone.</span><div><button class="qn-cbtn" data-c="no">Cancel</button><button class="qn-cbtn red" data-c="yes">Delete</button></div></div></div>
           <div class="qn-pv" id="qn-d-pv"><div class="wg-head"><b id="qn-d-pv-t">Screenshot</b><div class="qn-pv-acts"><button class="qn-pill del" id="qn-d-pv-del">Clear</button><button class="qn-pill" id="qn-d-pv-x">Close</button></div></div><div class="img" id="qn-d-pv-img"></div></div>
@@ -448,9 +447,9 @@
           <div class="wg-head"><b>Speed Test</b><span id="wg-speed-phase" class="wg-phase">Ready</span></div>
           <div class="wg-sp">
             <button id="wg-speed-btn" class="wg-go" title="Start speed test">
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <circle class="wg-go-track" cx="24" cy="24" r="22"/>
-                <circle id="wg-go-arc" class="wg-go-arc" cx="24" cy="24" r="22" transform="rotate(-90 24 24)"/>
+              <svg viewBox="0 0 52 52" aria-hidden="true">
+                <circle class="wg-go-track" cx="26" cy="26" r="22"/>
+                <circle id="wg-go-arc" class="wg-go-arc" cx="26" cy="26" r="22" transform="rotate(-90 26 26)"/>
               </svg>
               <span id="wg-go-label" class="wg-go-lbl">GO</span>
             </button>
@@ -717,9 +716,6 @@
 
     <!-- ==================== 8. INEX AMBIENT MEDIA PLAYER ==================== -->
     <div id="view-media" class="view media-ambient-card">
-      <!-- Animated Ambient Wave Glow Layer -->
-      <div class="media-ambient-wave"></div>
-
       <div class="media-top">
         <div class="media-cover" id="m-cover-box">
           <img id="m-art" class="art-img hidden" alt="" />
@@ -884,7 +880,7 @@
             <button class="qn-ib" id="c-pin" title="Pin note"></button>
           </div>
           <div class="cnote-scroll" id="c-scroll">
-            <textarea class="cnote-text" id="c-text" placeholder="Type quick notes… Ctrl+V pastes a screenshot" spellcheck="false"></textarea>
+            <div class="cnote-text qn-rich-ed is-ro" id="c-text" contenteditable="false" data-ph="Type quick notes… Ctrl+V pastes a screenshot" spellcheck="false"></div>
             <div class="cthumbs" id="c-thumbs"></div>
           </div>
         </div>
@@ -893,9 +889,8 @@
           <div class="r">
             <button class="qn-cbtn ic" id="c-snip" title="Screenshot / Snip"></button>
             <button class="qn-cbtn ic" id="c-copy" title="Copy"></button>
-            <button class="qn-cbtn ic del" id="c-del" title="Delete"></button>
-            <button class="qn-cbtn" id="c-edit-btn" title="Edit"></button>
-            <button class="qn-svb" id="c-save-btn" title="Save" style="display:none"></button>
+            <button class="qn-cbtn ic" id="c-edit-btn" title="Edit"></button>
+            <button class="qn-svb ic" id="c-save-btn" title="Save" style="display:none"></button>
           </div>
         </div>
       </div>

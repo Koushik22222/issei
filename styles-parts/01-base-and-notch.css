@@ -46,6 +46,11 @@ select, select option, input, textarea {
   width: 5px;
   height: 5px;
 }
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
 *::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -362,9 +367,9 @@ body {
 
 .island.state-drop     { width: 195px; height: 86px; border-style: none dashed dashed dashed; border-top-width: 0; }
 .island.state-control  { width: 312px; height: 288px; }
-.island.state-tray     { width: 312px; height: 214px; }
-.island.state-tray.picker-open { height: 248px; }
-.island.state-sub      { width: 312px; height: 204px; }
+.island.state-tray     { width: 312px; height: 288px; }
+.island.state-tray.picker-open { height: 288px; }
+.island.state-sub      { width: 312px; height: 288px; }
 .island.state-sub.audio-view { width: 312px; height: 162px; }
 .island.state-media    { width: 312px; height: 162px; }
 .island.state-media.vol-open { height: 218px; }

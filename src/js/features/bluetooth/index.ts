@@ -496,7 +496,7 @@ export function showBtPrompt(p: BtPromptPayload | null | undefined): void {
 
 export function openBtView(): void {
   if (appState.btPresent === false) return;
-  bus.emit('view:switch', { viewId: 'view-bt', stateClass: 'state-sub', width: 316, height: 208 });
+  bus.emit('view:switch', { viewId: 'view-bt', stateClass: 'state-sub', width: 316, height: 292 });
   invokeTauri('bt_discovery', { on: true });
   void loadBtList();
 }

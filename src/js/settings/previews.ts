@@ -74,9 +74,8 @@ const PV: Record<string, () => string> = {
   music() {
     const on = getPath(S, 'notch.musicMode', true), cm = getPath(S, 'notch.compactMode', true);
     const glow = getPath(S, 'notch.compactGlow', true) ? ' glow' : '';
-    const eqCls = getPath<string>(S, 'notch.eqStyle', 'bottom') === 'center' ? 'eq eq-center' : 'eq';
     if (!(on && cm)) return stage(pill(clockText(), '', 156, true));
-    return stage(pill(`<span class="art${glow}"></span><span>${clockText()}</span><span class="${eqCls}"><i></i><i></i><i></i><i></i><i></i></span>`, 'sp', 192, true));
+    return stage(pill(`<span class="art${glow}"></span><span>${clockText()}</span><span class="eq"><i></i><i></i><i></i><i></i><i></i></span>`, 'sp', 192, true));
   },
   hover() {
     const on = getPath(S, 'widgets.enabled', true);

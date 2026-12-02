@@ -8,7 +8,7 @@ Built with Tauri 2 and Rust.
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows)
 ![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=flat-square&logo=tauri)
 ![Rust](https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust)
-![Version](https://img.shields.io/badge/version-1.2.2-brightgreen?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.2.3-brightgreen?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
 
 <br/>
@@ -59,7 +59,7 @@ Two distinct layouts, switchable from Settings:
 
 - **Control Deck**:
   - Top header strip with system clock, weather status, **Quick Notes** toggle, compact monochrome battery gauge, and widget toggle.
-  - **Spotlight Search**: Fast web and URL search box with automatic local browser detection (Chrome, Edge, Firefox, Brave, Opera, Vivaldi), clean scrollbar-free layout for 1–2 browsers with automatic slim horizontal scrolling when 3+ browsers are detected, keyboard arrow navigation, and persistent browser selection.
+  - **Spotlight Search**: Smart local search for installed Windows & Store/MSIX apps (with native icons), folders, files, and quick math calculations—plus an integrated browser switcher & dedicated web search mode (Chrome, Edge, Firefox, Brave, Opera, Vivaldi) with keyboard navigation and auto-reset.
   - System performance card: CPU and RAM load rings, battery state, and disk space usage.
   - Action tiles and sliders for network, Bluetooth, P2P transfer, volume, and brightness (with **Keep Awake** in the bottom quick-action row).
   - **Quick Notes & Per-Note Screenshots**: Disk-backed markdown notes (`note.md`, `meta.json`, and per-note `shots/*.png`) with Windows Snip capture (`ms-screenclip:`) auto-attach, clipboard PNG paste (`Ctrl+V`), inline gallery thumbnails and lightbox preview, configurable Win32 global hotkey (`RegisterHotKey`), and a dedicated **Quick Notes** Settings tab.
@@ -154,7 +154,7 @@ inex-island/
     │   ├── session_history.rs Native Windows Event Log (`wevtapi`) PC session reader
     │   ├── settings_win.rs Settings window lifecycle & sync
     │   ├── sounds.rs   Synthesized status SFX, completion chime, and repeating alarm player
-    │   ├── spotlight.rs Installed browser detection and browser-specific URL launcher
+    │   ├── spotlight/  Smart local search index, Windows AppsFolder & icon resolver, math evaluator, and browser launcher
     │   ├── sys_stats.rs CPU, RAM, GPU, disk, battery, and network telemetry
     │   ├── visualizer.rs System output capture and 5-band FFT pipeline
     │   ├── volume.rs   System & per-app audio session volume control
@@ -204,8 +204,8 @@ npm run build
 ```
 
 The compiled release installers are generated in:
-- `src-tauri/target/release/bundle/nsis/Inex Island_1.2.2_x64-setup.exe`
-- `src-tauri/target/release/bundle/msi/Inex Island_1.2.2_x64_en-US.msi`
+- `src-tauri/target/release/bundle/nsis/Inex Island_1.2.3_x64-setup.exe`
+- `src-tauri/target/release/bundle/msi/Inex Island_1.2.3_x64_en-US.msi`
 
 ---
 

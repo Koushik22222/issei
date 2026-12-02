@@ -1,4 +1,4 @@
-// Settings > Quick Notes tab: non-scrolling General/Folder box + scrolling notes list + full-panel Note Detail view
+// Settings > Quick Notes tab: clean General/Folder box + scrolling notes list + full-panel Rich Note Detail view
 import { S, commit } from './state.js';
 import { sw } from './ui.js';
 import {
@@ -7,11 +7,13 @@ import {
   type NotesConfig,
   NOTE_COLORS,
   noteColorHex,
+  applyNoteThemeToCard,
   sortNotes,
   formatNoteTime,
   escHtmlText,
   formatShortcutFromEvent
 } from '../features/notes/helpers.js';
+import { attachRichController, type RichEditorController } from '../features/notes/rich.js';
 
 interface SettingsNotesState {
   summaries: NoteSummary[];
@@ -38,6 +40,8 @@ const st: SettingsNotesState = {
 };
 
 const shotCache = new Map<string, string>();
+let sdRich: RichEditorController | null = null;
+let suppressSelfChangedUntil = 0;
 
 const I = (path: string, s = 13, w = 1.9): string =>
   `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -65,11 +69,8 @@ function rootEl(): HTMLElement | null {
   return document.getElementById('p-notes');
 }
 
-function autoGrowDetailText(): void {
-  const el = document.getElementById('sd-text') as HTMLTextAreaElement | null;
-  if (!el) return;
-  el.style.height = 'auto';
-  el.style.height = `${Math.max(el.scrollHeight, 190)}px`;
+function isSettingsLight(): boolean {
+  return document.getElementById('win')?.getAttribute('data-t') === 'light';
 }
 
 async function ensureShotUrl(id: string, shot: string): Promise<string> {
@@ -110,6 +111,7 @@ export async function renderNotesTab(): Promise<void> {
 
   if (st.detailOpen && st.current) {
     const c = st.current;
+    sdRich = null;
     pg.innerHTML = `
       <div class="qn-s-detail">
         <div class="qn-sd-top">
@@ -129,8 +131,9 @@ export async function renderNotesTab(): Promise<void> {
             <button class="btn dg" id="sd-del" type="button" title="Delete">${I(SVG.trash, 13, 1.9)}</button>
           </div>
         </div>
-        <div class="qn-sd-body">
-          <textarea class="qn-sd-text" id="sd-text" ${st.editing ? '' : 'readonly'} placeholder="Write note... Ctrl+V attaches a screenshot automatically" spellcheck="false">${escHtmlText(c.text)}</textarea>
+        <div id="sd-fmt-bar" class="${st.editing ? '' : 'hidden'}"></div>
+        <div class="qn-sd-body" id="sd-body">
+          <div class="qn-sd-text ${st.editing ? '' : 'is-ro'}" id="sd-text" contenteditable="${st.editing ? 'true' : 'false'}" data-ph="Write note… Ctrl+V attaches a screenshot automatically" spellcheck="false"></div>
           <div class="qn-sd-shots-head"><span>Screenshots in this note · ${c.shots.length}</span><span style="font-weight:400">Stored with this note on disk · Ctrl+V to paste</span></div>
           ${c.shots.length ? `<div class="qn-sd-shots-grid">${c.shots.map((s, i) => `
             <div class="qn-sd-shot-card" data-si="${i}" data-shot="${escHtmlText(s)}">
@@ -143,16 +146,51 @@ export async function renderNotesTab(): Promise<void> {
         </div>
       </div>`;
 
-    autoGrowDetailText();
-    const ta = document.getElementById('sd-text') as HTMLTextAreaElement | null;
-    if (ta) {
-      ta.addEventListener('input', () => {
-        if (!st.current) return;
-        st.current.text = ta.value;
-        st.current.updated_at_ms = Date.now();
-        autoGrowDetailText();
+    const edEl = document.getElementById('sd-text');
+    const barEl = document.getElementById('sd-fmt-bar');
+    const bodyEl = document.getElementById('sd-body');
+    if (edEl && barEl) {
+      sdRich = attachRichController({
+        editorEl: edEl,
+        barEl,
+        allowThemePicker: true,
+        onLinkClick: (url) => {
+          void invokeCmd('open_url', { url });
+        },
+        onChange: (text, html) => {
+          if (!st.current) return;
+          st.current.text = text;
+          st.current.html = html;
+          st.current.updated_at_ms = Date.now();
+        },
+        onThemeChange: (themeId) => {
+          if (!st.current) return;
+          st.current.theme = themeId;
+          applyNoteThemeToCard(bodyEl, themeId, isSettingsLight());
+          void saveCurrentDetail(false);
+        },
+        onImagePaste: (file) => {
+          if (!st.current) return;
+          const targetId = st.current.id;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+            if (!dataUrl) return;
+            const updated = await invokeCmd<NoteDetail>('notes_attach_image', { id: targetId, dataUrl });
+            if (updated) {
+              st.current = updated;
+              await loadNotesTabData(true);
+            }
+          };
+          reader.readAsDataURL(file);
+        }
       });
+      sdRich.setContent(c.text, c.html);
+      sdRich.setTheme(c.theme || 'default');
+      sdRich.setEditable(st.editing);
     }
+    applyNoteThemeToCard(bodyEl, c.theme, isSettingsLight());
+
     const ti = document.getElementById('sd-title') as HTMLInputElement | null;
     if (ti) {
       ti.addEventListener('input', () => {
@@ -180,7 +218,7 @@ export async function renderNotesTab(): Promise<void> {
       <div class="lb">General</div>
       <div class="gp">
         <div class="rw">
-          <div class="t">Enable Quick Notes<small>Shows Quick Notes in Control Deck &amp; Classic menu · Ctrl+V paste works automatically</small></div>
+          <div class="t">Enable Quick Notes<small>Shows Quick Notes in Control Deck &amp; Classic menu · Ctrl+V paste &amp; drag-drop image supported</small></div>
           <span class="qn-kbd" id="qn-s-sc">${st.capturingKey ? 'Press keys…' : escHtmlText(shortcutShown)}</span>
           <button class="btn sm" id="qn-s-sc-btn" type="button">${st.capturingKey ? 'Cancel' : 'Change'}</button>
           ${sw('notes.enabled', true)}
@@ -191,10 +229,6 @@ export async function renderNotesTab(): Promise<void> {
             <span class="val" title="${escHtmlText(dirShown)}">${escHtmlText(dirShown)}</span>
             <button class="btn sm" id="qn-s-choose-dir" type="button">Choose</button>
             <button class="btn sm" id="qn-s-open-dir" type="button">Open</button>
-          </div>
-          <div class="qn-s-sync-grp">
-            <span>Phone sync <small style="opacity:.7">(Soon)</small></span>
-            ${sw('notes.phoneSync', false)}
           </div>
         </div>
       </div>
@@ -237,23 +271,30 @@ export function closeNotesDetail(): void {
   st.detailOpen = false;
   st.editing = false;
   st.capturingKey = false;
+  sdRich = null;
   shotCache.clear();
 }
 
-async function saveCurrentDetail(): Promise<void> {
+async function saveCurrentDetail(reloadUi = true): Promise<void> {
   if (!st.current) return;
+  if (!reloadUi) suppressSelfChangedUntil = Date.now() + 900;
+  const val = sdRich ? sdRich.readValue() : { text: st.current.text, html: st.current.html || '' };
+  st.current.text = val.text;
+  st.current.html = val.html;
   const saved = await invokeCmd<NoteDetail>('notes_save', {
     id: st.current.id || null,
     title: st.current.title,
     text: st.current.text,
     pin: st.current.pin,
-    color: st.current.color
+    color: st.current.color,
+    theme: st.current.theme || 'default',
+    html: st.current.html || ''
   });
   if (saved) {
     st.current = saved;
     st.curId = saved.id;
   }
-  await loadNotesTabData(true);
+  if (reloadUi) await loadNotesTabData(true);
 }
 
 export function initNotesSettingsPage(): void {
@@ -313,7 +354,9 @@ export function initNotesSettingsPage(): void {
         title: '',
         text: '',
         pin: false,
-        color: 0
+        color: 0,
+        theme: 'default',
+        html: ''
       });
       if (created) {
         st.current = created;
@@ -425,7 +468,6 @@ export function initNotesSettingsPage(): void {
     }
   });
 
-  // Key capture for Shortcut change button
   document.addEventListener('keydown', async (e) => {
     if (!st.capturingKey) return;
     if (e.key === 'Escape') {
@@ -446,33 +488,9 @@ export function initNotesSettingsPage(): void {
     await renderNotesTab();
   });
 
-  // Ctrl+V screenshot paste when inside Note Detail view
-  document.addEventListener('paste', (e) => {
-    if (!st.detailOpen || !st.current) return;
-    const active = document.activeElement;
-    if (!active || !active.matches('#sd-text, #sd-title')) return;
-    const items = Array.from(e.clipboardData?.items || []);
-    const imgItem = items.find((i) => i.type.startsWith('image/'));
-    if (!imgItem) return;
-    const file = imgItem.getAsFile();
-    if (!file) return;
-    e.preventDefault();
-    const targetId = st.current.id;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      if (!dataUrl) return;
-      const updated = await invokeCmd<NoteDetail>('notes_attach_image', { id: targetId, dataUrl });
-      if (updated) {
-        st.current = updated;
-        await loadNotesTabData(true);
-      }
-    };
-    reader.readAsDataURL(file);
-  });
-
   try {
     window.__TAURI__?.event?.listen('notes:changed', () => {
+      if (Date.now() < suppressSelfChangedUntil) return;
       const pg = rootEl();
       if (pg?.classList.contains('on')) {
         shotCache.clear();

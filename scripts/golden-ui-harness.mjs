@@ -154,6 +154,19 @@ function installTauriMockScript(settingsOverride = null) {
                 { id: 'edge', path: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' },
                 { id: 'firefox', path: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe' }
               ];
+            case 'spotlight_warmup':
+            case 'spotlight_launch':
+            case 'spotlight_open':
+              return null;
+            case 'spotlight_search': {
+              const q = String(args?.query || '').trim().toLowerCase();
+              const catalog = [
+                { id: 'app:code', name: 'Visual Studio Code', path: 'C:\\Users\\Demo\\Programs\\Code.exe', kind: 'app', icon: MOCK_SHOT_1, score: 1090 },
+                { id: 'folder:dl', name: 'Downloads', path: 'C:\\Users\\Demo\\Downloads', kind: 'folder', icon: MOCK_SHOT_1, score: 1040 },
+                { id: 'file:note', name: 'Project Plan.txt', path: 'C:\\Users\\Demo\\Documents\\Project Plan.txt', kind: 'file', icon: MOCK_SHOT_1, score: 710 },
+              ];
+              return catalog.filter((x) => x.name.toLowerCase().includes(q));
+            }
             case 'get_screen_time_summary':
               return {
                 trackingEnabled: true,
@@ -311,12 +324,37 @@ async function run() {
       await page.screenshot({ path: p2 });
       saved.push('02_deck_menu.png');
 
+      // Test right-side browser picker toggle + scroll, then restore clean idle state before Smart Search checks
+      await page.click('#deck-spotlight .sp-browser-btn');
+      await page.waitForTimeout(100);
       const spotlightScroll = await page.evaluate(() => ({
         rows: document.querySelectorAll('#deck-spotlight .sp-row').length,
         canScroll: document.querySelector('#deck-spotlight .sp-list')?.classList.contains('can-scroll') ?? false,
       }));
       if (spotlightScroll.rows !== 3 || !spotlightScroll.canScroll) {
         errors.push(`interaction: spotlight 3-browser scroll check failed (${JSON.stringify(spotlightScroll)})`);
+      }
+      await page.click('#deck-spotlight .sp-browser-btn');
+      await page.waitForTimeout(80);
+
+      // Single exact match -> detail card; multi-match -> scrollable list; Escape -> fresh idle
+      await page.fill('#deck-spotlight .sp-input', 'downloads');
+      await page.waitForTimeout(160);
+      const singleDetailCount = await page.locator('#deck-spotlight .sp-detail').count();
+      if (singleDetailCount !== 1) {
+        errors.push(`interaction: spotlight exact single hit did not render .sp-detail (count=${singleDetailCount})`);
+      }
+      await page.fill('#deck-spotlight .sp-input', 'o');
+      await page.waitForTimeout(160);
+      const multiCount = await page.locator('#deck-spotlight .sp-item').count();
+      if (multiCount < 2) {
+        errors.push(`interaction: spotlight multi-hit expected >=2 items, got ${multiCount}`);
+      }
+      await page.locator('#deck-spotlight .sp-input').press('Escape');
+      await page.waitForTimeout(80);
+      const resetVal = await page.locator('#deck-spotlight .sp-input').inputValue();
+      if (resetVal !== '') {
+        errors.push(`interaction: spotlight Escape reset failed (val=${resetVal})`);
       }
 
       // Runtime UI interaction harness assertions (Control Deck tabs & theme consistency)
@@ -419,6 +457,48 @@ async function run() {
       const p9 = join(outDir, '09_settings_note_detail.png');
       await page.screenshot({ path: p9 });
       saved.push('09_settings_note_detail.png');
+
+      // Regression guard: choosing a wallpaper theme must NOT auto-hide the theme strip
+      await page.click('#sd-edit-btn');
+      await page.waitForTimeout(120);
+      await page.click('#sd-fmt-bar [data-fmt="themes"]');
+      await page.waitForTimeout(120);
+      await page.click('#sd-fmt-bar [data-th="art-aurora"]');
+      await page.waitForTimeout(150);
+      const themeStripStillOpen = await page.evaluate(
+        () => !(document.querySelector('#sd-fmt-bar .qn-inline-strip')?.classList.contains('hidden') ?? true),
+      );
+      if (!themeStripStillOpen) {
+        errors.push('interaction: choosing a Quick Notes theme auto-hid the themes strip');
+      }
+
+      // Regression guard: checklist Backspace at start of text must cleanly unwrap .chk-row
+      await page.click('#sd-text');
+      await page.waitForTimeout(60);
+      await page.click('#sd-fmt-bar [data-fmt="check"]');
+      await page.waitForTimeout(80);
+      const hasChk = await page.locator('#sd-text .chk-row').count();
+      if (hasChk < 1) {
+        errors.push('interaction: checklist toggle did not create .chk-row');
+      } else {
+        await page.evaluate(() => {
+          const txt = document.querySelector('#sd-text .chk-row .chk-txt');
+          const sel = window.getSelection();
+          if (txt && sel) {
+            const r = document.createRange();
+            r.setStart(txt, 0);
+            r.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        });
+        await page.keyboard.press('Backspace');
+        await page.waitForTimeout(80);
+        const remainingChk = await page.locator('#sd-text .chk-row').count();
+        if (remainingChk !== 0) {
+          errors.push(`interaction: checklist Backspace at offset 0 did not unwrap .chk-row (remaining=${remainingChk})`);
+        }
+      }
 
       await ctx.close();
     }
