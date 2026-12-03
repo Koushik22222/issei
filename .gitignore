@@ -69,3 +69,6 @@ desktop.ini
 *.key.pub
 *.sig
 .user_uploaded/
+
+# Local agent instructions (never push to public GitHub)
+AGENTS.md
