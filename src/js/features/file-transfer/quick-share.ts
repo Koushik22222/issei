@@ -918,7 +918,7 @@ export function initQuickShare(): void {
     if (btn) btn.setAttribute('title', `Save location: ${dir || 'Downloads'} (click to change, right-click to open)`);
   };
 
-  const savedSaveDir = localStorage.getItem('inex_qs_save_dir');
+  const savedSaveDir = localStorage.getItem('issei_qs_save_dir');
   if (savedSaveDir) {
     invokeTauri('set_quick_share_save_dir', { path: savedSaveDir }).catch(() => {});
     updateFolderBtnTitle(savedSaveDir);
@@ -932,7 +932,7 @@ export function initQuickShare(): void {
     try {
       const picked = await invokeTauri<string | null>('choose_quick_share_save_dir');
       if (picked) {
-        localStorage.setItem('inex_qs_save_dir', picked);
+        localStorage.setItem('issei_qs_save_dir', picked);
         updateFolderBtnTitle(picked);
       }
     } catch (err) {

@@ -532,6 +532,9 @@
   -webkit-mask-position: 100% 0; mask-position: 100% 0;
   animation: welcomeWrite 1.9s 0.5s cubic-bezier(0.45, 0.05, 0.35, 1) forwards;
 }
+.island.biometric-active.welcome-hud .welcome-text.issei-welcome {
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
 @keyframes welcomeWrite { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 /* after the writing: the word floats up and melts away (the 0.01s welcomeWrite keeps the finished word in place) */
 .island.biometric-active.welcome-hud .welcome-text.welcome-leave { animation: welcomeWrite 0.01s forwards, welcomeLeave 0.62s cubic-bezier(0.4, 0, 0.9, 0.5) forwards; }

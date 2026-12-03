@@ -178,17 +178,21 @@ body {
 /* Floating Island Style: floats slightly below the screen top, always a fully round pill.
    The roundness is hard-coded here on purpose (Settings > Corner Roundness is hidden for this style).
    No inset highlight: it stacked on top of the 1px border and made the top edge look thicker than the rest. */
-.island[data-style="floating"].state-compact {
+.island[data-style="floating"].state-compact:not([data-mode="ghost"]) {
   top: 7px;
   border-radius: 18px;
-  border: 1px solid var(--notch-line, var(--line));
-  box-shadow: none;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48), 0 0 14px rgba(56, 189, 248, 0.14);
 }
-.island[data-style="floating"]:not(.state-compact) {
+.island[data-style="floating"]:not(.state-compact):not([data-mode="ghost"]) {
   top: 7px;
   border-radius: 22px;
-  border: 1px solid var(--line);
-  box-shadow: none;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56), 0 0 24px rgba(129, 140, 248, 0.16);
+}
+.island[data-style="floating"][data-mode="ghost"].state-compact {
+  top: 7px;
+  border-radius: 18px;
 }
 
 /* Intro: the island drops out of the top edge when the app opens */
@@ -2563,6 +2567,9 @@ body {
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: 100% 0; mask-position: 100% 0;
   animation: welcomeWrite 1.9s 0.5s cubic-bezier(0.45, 0.05, 0.35, 1) forwards;
+}
+.island.biometric-active.welcome-hud .welcome-text.issei-welcome {
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
 }
 @keyframes welcomeWrite { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 /* after the writing: the word floats up and melts away (the 0.01s welcomeWrite keeps the finished word in place) */

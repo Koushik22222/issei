@@ -59,12 +59,12 @@ fn main() {
         std::thread::sleep(Duration::from_secs(5));
     }
 
-    // SINGLE INSTANCE GUARD: only exit if a REAL Inex Island answers. Anything else on this
+    // SINGLE INSTANCE GUARD: only exit if a REAL Issei instance answers. Anything else on this
     // port (or a dead leftover) must not make the app quit silently.
     if let Ok(mut stream) = TcpStream::connect_timeout(
         &std::net::SocketAddr::V4(std::net::SocketAddrV4::new(
             std::net::Ipv4Addr::LOCALHOST,
-            49871,
+            49872,
         )),
         Duration::from_millis(800),
     ) {
@@ -72,15 +72,14 @@ fn main() {
         let _ = stream.write_all(b"OPEN_SETTINGS");
         let mut buf = [0u8; 8];
         let n = stream.read(&mut buf).unwrap_or(0);
-        if &buf[..n] == b"INEX" {
+        if &buf[..n] == b"ISSEI" {
             startup::log("another instance is running, exiting");
             return;
         }
-        startup::log("port 49871 answered but not Inex Island, starting anyway");
+        startup::log("port 49872 answered but not Issei, starting anyway");
     }
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "windows")]
             std::thread::spawn(|| {
@@ -148,12 +147,12 @@ fn main() {
             // Listen for second-launch signal (when user clicks Desktop Shortcut)
             let handle = app.handle().clone();
             std::thread::spawn(move || {
-                if let Ok(listener) = TcpListener::bind("127.0.0.1:49871") {
+                if let Ok(listener) = TcpListener::bind("127.0.0.1:49872") {
                     for stream in listener.incoming().flatten() {
                         let mut s = stream;
                         let mut buf = [0u8; 32];
                         let _ = s.read(&mut buf);
-                        let _ = s.write_all(b"INEX");
+                        let _ = s.write_all(b"ISSEI");
                         settings_win::show_settings_window(&handle);
                     }
                 }
@@ -162,13 +161,13 @@ fn main() {
             // System Tray Icon & Menu (Open Settings / Restart / Quit)
             let open_i = MenuItem::with_id(app, "settings", "Open Settings", true, None::<&str>)?;
             let restart_i =
-                MenuItem::with_id(app, "restart", "Restart Inex Island", true, None::<&str>)?;
-            let quit_i = MenuItem::with_id(app, "quit", "Quit Inex Island", true, None::<&str>)?;
+                MenuItem::with_id(app, "restart", "Restart Issei", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Quit Issei", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_i, &restart_i, &quit_i])?;
 
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("Inex Island")
+                .tooltip("Issei")
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "settings" => {
                         let h = app.clone();

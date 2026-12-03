@@ -640,7 +640,7 @@ impl Session {
 
 fn manual_file() -> Option<std::path::PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")?;
-    let dir = std::path::PathBuf::from(base).join("com.inex.island");
+    let dir = std::path::PathBuf::from(base).join("com.issei.island");
     let _ = std::fs::create_dir_all(&dir);
     Some(dir.join("wifi-manual.txt"))
 }

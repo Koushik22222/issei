@@ -7,7 +7,6 @@
     "core:default",
     "core:event:default",
     "core:webview:default",
-    "core:window:default",
-    "updater:default"
+    "core:window:default"
   ]
 }

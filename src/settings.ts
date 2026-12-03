@@ -214,7 +214,7 @@ function importSettings(): void {
         merge(base, data);
         save(replaceState(base));
         renderAll();
-      } catch { alert('That file is not a valid Inex Island settings file.'); }
+      } catch { alert('That file is not a valid Issei settings file.'); }
     });
   };
   inp.click();
@@ -463,7 +463,7 @@ function initEvents(): void {
       const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `inex-island-settings-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `issei-settings-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       return;
     }
@@ -550,7 +550,7 @@ function initEvents(): void {
     if (e.key === 'Enter' && target?.classList?.contains('tx')) target.blur();
   });
 
-  window.addEventListener('storage', (e) => { if (e.key === 'inex.alarms.v1' || e.key === null) renderAlarmBox(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'issei.alarms.v1' || e.key === null) renderAlarmBox(); });
 }
 
 try {

@@ -1,8 +1,8 @@
 [package]
-name = "inex-island"
+name = "issei"
 version = "1.2.3"
-description = "Inex Island - Dynamic Notch & Island for Windows"
-authors = ["Inex"]
+description = "Issei - Personal Dynamic Island & Control Center for Windows"
+authors = ["Koushik", "Based on Inex Island (inrwxyz)"]
 license = "GPL-3.0-or-later"
 edition = "2021"
 
@@ -13,7 +13,6 @@ protoc-bin-vendored = "3"
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
-tauri-plugin-updater = "2"
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -102,3 +101,6 @@ opt-level = 2
 opt-level = 3
 lto = true
 codegen-units = 1
+
+[patch.crates-io]
+tauri-winres = { path = "vendor/tauri-winres" }

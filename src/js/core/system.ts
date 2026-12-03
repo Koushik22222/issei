@@ -466,7 +466,7 @@ export function initSystemPolling(): void {
     try {
       if (e?.payload) {
         const raw = typeof e.payload === 'string' ? e.payload : JSON.stringify(e.payload);
-        localStorage.setItem('inex.settings.v1', raw);
+        localStorage.setItem('issei.settings.v1', raw);
       }
     } catch (err) {
       console.warn('[system] settings-changed err:', err);

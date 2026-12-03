@@ -1,23 +1,17 @@
 <div align="center">
 
-# Inex Island 🏝️
+<img src="src/logo.png" alt="Issei Logo" width="96" />
 
-**A Dynamic Island and control center for Windows 10 & 11.**  
-Built with Tauri 2 and Rust.
+# Issei
+
+**A personalized Dynamic Island and control center for Windows 10 & 11.**  
+Built with Tauri 2 and Rust — customized from [inrwxyz/inex-island](https://github.com/inrwxyz/inex-island) under **GPL-3.0**.
 
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows)
 ![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=flat-square&logo=tauri)
 ![Rust](https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust)
 ![Version](https://img.shields.io/badge/version-1.2.3-brightgreen?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
-
-<br/>
-
-### Bezel Notch & Interface Overview
-<img src="assets/inex-island-bezel.png" alt="Inex Island Bezel Notch Showcase" width="100%" />
-
-### Floating Island Mode
-<img src="assets/inex-island-floating.png" alt="Inex Island Floating Mode Showcase" width="100%" />
 
 </div>
 
@@ -52,7 +46,7 @@ Built with Tauri 2 and Rust.
 Two distinct layouts, switchable from Settings:
 
 - **Classic Menu**:
-  - Wireless tiles: Wi-Fi, Bluetooth, Inex Drop, and File Tray.
+  - Wireless tiles: Wi-Fi, Bluetooth, Issei Drop, and File Tray.
   - Smooth volume and brightness slider bars with hardware sync.
   - Audio output device switcher menu.
   - Configurable 7-slot quick action bar (Keep Awake, Mic Mute, Snip Tool, Calendar, Focus Timer, Clipboard, Lock PC, Settings, Calculator, Restart, Quick Notes).
@@ -75,7 +69,7 @@ Two distinct layouts, switchable from Settings:
 
 ### Connectivity & File Transfer
 
-- **Inex Drop (Quick Share)**: Native Rust implementation of Google Nearby / Quick Share protocols using mDNS discovery, Bluetooth LE beacons, UKEY2 SHA-512 commitment verification, strict sequence-number replay protection, clean transfer disconnect handshakes (`request_safe_to_disconnect`), encrypted peer-to-peer Wi-Fi channels, and completion chimes on both send and receive. Compatible with Android and Windows Quick Share without third-party phone utilities.
+- **Issei Drop (Quick Share)**: Native Rust implementation of Google Nearby / Quick Share protocols using mDNS discovery, Bluetooth LE beacons, UKEY2 SHA-512 commitment verification, strict sequence-number replay protection, clean transfer disconnect handshakes (`request_safe_to_disconnect`), encrypted peer-to-peer Wi-Fi channels, and completion chimes on both send and receive. Compatible with Android and Windows Quick Share without third-party phone utilities.
 - **P2P Link**: Direct PC-to-PC WebRTC encrypted data channel connection with completion sound alerts on send and receive. Establishes serverless connections via QR code image exchange (click to copy, `Ctrl+V` paste, or drag-and-drop).
 - **File Tray**: Drag-and-drop file parking shelf on the island. Retains absolute file paths without duplication, enabling drag-out to desktop, file explorer, or apps. Includes color-coded file type icons (`.fico`) with extension badges for documents, media, archives, and code.
 
@@ -107,11 +101,11 @@ Minimum system requirement: Windows 10 (version 1903+) or Windows 11 with WebVie
 
 ## Engineering Architecture & Performance
 
-Inex Island is engineered for minimal idle overhead (low idle CPU usage, disk-backed notes loaded on demand, and reduced WebView2 working-set footprint via `MEMORY_USAGE_TARGET_LEVEL_LOW` and working-set trimming) while preserving smooth native-feeling animations:
+Issei is engineered for minimal idle overhead (low idle CPU usage, disk-backed notes loaded on demand, and reduced WebView2 working-set footprint via `MEMORY_USAGE_TARGET_LEVEL_LOW` and working-set trimming) while preserving smooth native-feeling animations:
 
 - **Fixed-Size Click-Through Win32 Window**: Rather than resizing the HWND on every expand/collapse frame (which causes DWM flicker and lateral jitter), [`src-tauri/src/island_window.rs`](src-tauri/src/island_window.rs) positions the transparent overlay once via `SetWindowPos` and dynamically toggles `set_ignore_cursor_events` from a lightweight cursor hit-poller (`16ms` near the notch bounds, `70ms` elsewhere).
 - **Event-Driven over Polling**: Power state (`live.rs`), WMI display brightness (`brightness.rs`), Core Audio session mute/device switches (`audio_events.rs`), Windows SMTC media changes (`media.rs`), Wi-Fi & Bluetooth radios (`radios.rs`), and Win32 hotkeys / session lock events (`native_events.rs`) are pushed to the UI via OS callbacks. Hardware telemetry (`sys_stats.rs`) runs only when stats widgets are active, and WASAPI loopback FFT (`visualizer.rs`) starts paused and auto-suspends whenever audio pauses, Smart Mode fullscreen hides the island, or a non-visualizer view (like Control Deck or Glass Media Card) is active.
-- **Privacy & Local-First Storage**: Zero cloud telemetry. Settings stay in WebView2 `localStorage` (`inex.settings.v1`), Quick Notes save locally as plain Markdown + PNG files, Screen Time & app icon caches live in `%LOCALAPPDATA%`, external HTTP widget lookups are restricted in Rust (`webget.rs`) to an explicit HTTPS allowlist, and browser launches validate `http(s)://` URLs without shell interpolation.
+- **Privacy & Local-First Storage**: Zero cloud telemetry. Settings stay in WebView2 `localStorage` (`issei.settings.v1`), Quick Notes save locally as plain Markdown + PNG files, Screen Time & app icon caches live in `%LOCALAPPDATA%`, external HTTP widget lookups are restricted in Rust (`webget.rs`) to an explicit HTTPS allowlist, and browser launches validate `http(s)://` URLs without shell interpolation.
 
 For deeper component diagrams and module responsibilities, see [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
 
@@ -120,7 +114,7 @@ For deeper component diagrams and module responsibilities, see [ARCHITECTURE.md]
 ## Project Structure
 
 ```
-inex-island/
+issei/
 ├── styles-parts/       Modular CSS sheets, assembled into src/styles.css
 ├── scripts/            Style assembly (build-styles.mjs) and Playwright Golden UI harness
 ├── tests/              Vitest unit test suite (settings, solar/prayer, currency, spotlight, clipboard, notes, weather-sync)
@@ -178,8 +172,8 @@ inex-island/
 
 ```bash
 # Clone the repository
-git clone https://github.com/inrwxyz/inex-island.git
-cd inex-island
+git clone https://github.com/Koushik22222/issei.git
+cd issei
 
 # Install dependencies
 npm ci
@@ -204,13 +198,15 @@ npm run build
 ```
 
 The compiled release installers are generated in:
-- `src-tauri/target/release/bundle/nsis/Inex Island_1.2.3_x64-setup.exe`
-- `src-tauri/target/release/bundle/msi/Inex Island_1.2.3_x64_en-US.msi`
+- `src-tauri/target/release/bundle/nsis/Issei_1.2.3_x64-setup.exe`
+- `src-tauri/target/release/bundle/msi/Issei_1.2.3_x64_en-US.msi`
 
 ---
 
-## License
+## License & Modifications Notice
 
-GNU General Public License v3.0 (GPL-3.0-or-later). See [LICENSE](LICENSE) for details.
+**GNU General Public License v3.0 (GPL-3.0-or-later).** See [LICENSE](LICENSE) for full terms.
 
-Developed by [@inrwxyz](https://github.com/inrwxyz).
+- **Modified & customized as Issei (2026-12-04):** Copyright © 2026 [@Koushik22222](https://github.com/Koushik22222).  
+  Summary of modifications: rebranded as **Issei** (`com.issei.island`), custom app icon & cyber-obsidian floating pill theme, isolated settings/data directories and single-instance port (`49872`), disabled upstream updater, updated CI/release workflow, and patched `tauri-winres` resource path escaping on Windows.
+- **Original upstream work:** **Inex Island** by [@inrwxyz](https://github.com/inrwxyz) ([inrwxyz/inex-island](https://github.com/inrwxyz/inex-island)), licensed under GPL-3.0-or-later.

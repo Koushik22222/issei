@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Inex Island",
+  "productName": "Issei",
   "version": "1.2.3",
-  "identifier": "com.inex.island",
+  "identifier": "com.issei.island",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Inex Island",
+        "title": "Issei",
         "url": "index.html",
         "width": 260,
         "height": 56,
@@ -36,7 +36,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "resources": [
       "../src/audio/*"
     ],
@@ -51,14 +51,6 @@
       "nsis": {
         "installerHooks": "./installer-hooks.nsh"
       }
-    }
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM0OTAwNkFGNTBDMDU4Q0QKUldUTldNQlFyd2FRTkFJM2JJQ1hTcGVNSHZMTzJLT0twRE1BMkUxZTlHQ0RFZU5nK0FMSktqR3QK",
-      "endpoints": [
-        "https://github.com/inrwxyz/inex-island/releases/latest/download/latest.json"
-      ]
     }
   }
 }

@@ -1,4 +1,4 @@
-name: 'Release Inex Island'
+name: 'Release Issei'
 
 on:
   workflow_dispatch:
@@ -50,23 +50,16 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           retryAttempts: 2
           tagName: v__VERSION__
-          releaseName: 'Inex Island v__VERSION__'
+          releaseName: 'Issei v__VERSION__'
           releaseBody: |
-            ## Inex Island v__VERSION__
+            ## Issei v__VERSION__
 
-            ### ✨ What's New in v__VERSION__
-            - 📝 **Quick Notes (Disk-Backed + Screenshots + Hotkey)**: Replaced the basic notepad with disk-backed notes (`note.md`, `meta.json`, per-note `shots/*.png`), Windows Snip auto-attach (`ms-screenclip:`), clipboard PNG paste (`Ctrl+V`), configurable Win32 global shortcut, inline note deletion, and a dedicated **Quick Notes** Settings tab.
-            - 🎛️ **Control Deck Layout Polish**: Promoted **Quick Notes** to the top deck bar and placed **Keep Awake** in the bottom quick row.
-            - ⏱️ **Screen Time Midnight Rollover & Cleaner Filtering**: Rolls usage cleanly at midnight while the app stays open, filters temp installers/setup executables from live tracking & history, and resolves UWP Store app icons.
-            - 🔔 **Quick Share & P2P Completion Chime + Clean Disconnect**: Added `request_safe_to_disconnect` clean shutdown handshake for Quick Share and enabled a synthesized completion chime for both sending and receiving in Quick Share & P2P Link.
-            - 🔍 **Spotlight & Weather Refinements**: Auto-enables a slim browser scrollbar when 3+ browsers are installed, unifies weather cache/coordinate sync, and removes the unused legacy Connect Settings tab.
+            Personalized Windows Dynamic Island & Control Center customized on top of Inex Island (GPL-3.0).
 
-            ### 📦 Installation
-            Download `Inex Island___VERSION___x64-setup.exe` below and run the installer.
+            ### Installation
+            Download `Issei___VERSION___x64-setup.exe` below and run the installer.
           releaseDraft: false
           prerelease: false

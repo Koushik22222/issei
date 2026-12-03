@@ -21,13 +21,13 @@ function skinGlyph(): string {
 }
 
 function pillStyle(): string {
-  const col = getPath(S, 'appearance.notchColor', '#030305');
+  const col = getPath(S, 'appearance.notchColor', '#070a14');
   const op = getPath(S, 'appearance.notchOpacity', 100) / 100;
   return `background:${col};opacity:${op}`;
 }
 
 function pill(inner: string, cls?: string, w?: number, scalable?: boolean, extra?: string): string {
-  const st = getPath(S, 'notch.style', 'curved');
+  const st = getPath(S, 'notch.style', 'floating');
   const width = w ? `;width:${scalable ? `calc(${w}px*var(--sc))` : `${w}px`}` : '';
   return `<div class="pill ${st} ${cls || ''}" style="${pillStyle()}${width}${extra ? ';' + extra : ''}">${inner}</div>`;
 }
@@ -69,7 +69,7 @@ const PV: Record<string, () => string> = {
   type() {
     const f = FONT_CSS[getPath(S, 'appearance.fontStyle', 'mono')] || 'Inter';
     const sc = getPath(S, 'appearance.scale', 125) / 110;
-    return stage(pill(`Inex Island ${clockText()}`, '', 0, true, `font-family:${f},system-ui,sans-serif;font-size:${(12 * sc).toFixed(1)}px`));
+    return stage(pill(`Issei ${clockText()}`, '', 0, true, `font-family:${f},system-ui,sans-serif;font-size:${(12 * sc).toFixed(1)}px`));
   },
   music() {
     const on = getPath(S, 'notch.musicMode', true), cm = getPath(S, 'notch.compactMode', true);

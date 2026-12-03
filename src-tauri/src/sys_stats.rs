@@ -330,7 +330,8 @@ pub fn foreground_is_fullscreen() -> bool {
         let tn = GetWindowTextW(hwnd, &mut title_buf);
         let title = String::from_utf16_lossy(&title_buf[..tn.max(0) as usize]);
         let title_lower = title.to_lowercase();
-        if title.contains("Inex Island")
+        if title.contains("Issei")
+            || title.contains("Inex Island")
             || title_lower.contains("snipping")
             || title_lower.contains("screen clipping")
             || title_lower.contains("snip & sketch")
@@ -359,6 +360,7 @@ pub fn foreground_is_fullscreen() -> bool {
                         || exe.ends_with("sharex.exe")
                         || exe.ends_with("lightshot.exe")
                         || exe.ends_with("flameshot.exe")
+                        || exe.ends_with("issei.exe")
                         || exe.ends_with("inex-island.exe")
                     {
                         let _ = CloseHandle(h);

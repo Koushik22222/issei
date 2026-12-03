@@ -14,7 +14,7 @@ export type ClipboardPayload =
   | { kind: 'screenshot'; path: string }
   | { kind: 'ignored' };
 
-const CLIPBOARD_STORAGE_KEY = 'inex.island.clipboard.v1';
+const CLIPBOARD_STORAGE_KEY = 'issei.island.clipboard.v1';
 const CLIPBOARD_MAX = 20;
 const CLIPBOARD_TEXT_LIMIT = 50000;
 let clipboardItems: ClipboardItem[] = [];
@@ -23,14 +23,14 @@ let clipRenderGen = 0;
 let lastCopiedId: string | null = null;
 let lastCopiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-if (!localStorage.getItem('inex.idb_purged')) {
+if (!localStorage.getItem('issei.idb_purged')) {
   try {
     window.indexedDB?.deleteDatabase('inex-island-clipboard');
   } catch {
     // ignore
   }
   try {
-    localStorage.setItem('inex.idb_purged', '1');
+    localStorage.setItem('issei.idb_purged', '1');
   } catch {
     // ignore
   }

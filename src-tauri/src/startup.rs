@@ -1,12 +1,12 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-// ---- Startup log: %LOCALAPPDATA%\com.inex.island\startup.log (shows what happened at boot) ----
+// ---- Startup log: %LOCALAPPDATA%\com.issei.island\startup.log (shows what happened at boot) ----
 pub fn data_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    let d = base.join("com.inex.island");
+    let d = base.join("com.issei.island");
     let _ = std::fs::create_dir_all(&d);
     d
 }

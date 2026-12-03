@@ -22,7 +22,7 @@ export function getDropMode(): DropMode {
   if (dropModeCache == null) {
     let v: DropMode = 'qs';
     try {
-      if (localStorage.getItem('inex.dropMode') === 'p2p') v = 'p2p';
+      if (localStorage.getItem('issei.dropMode') === 'p2p') v = 'p2p';
     } catch (err) {
       console.warn('Storage read failed in rail.js:', err);
     }
@@ -37,7 +37,7 @@ export function setDropMode(mode: string): void {
   dropModeCache = m;
   if (changed) {
     try {
-      localStorage.setItem('inex.dropMode', m);
+      localStorage.setItem('issei.dropMode', m);
     } catch (err) {
       console.warn('Storage write failed in rail.js:', err);
     }
@@ -76,7 +76,7 @@ export function updateDropTile(options: DropTileOptions = {}): void {
       if (sub) sub.textContent = p2pText;
       if (cap) cap.textContent = count > 0 ? (direct ? '1 direct peer' : `${count} peer${count > 1 ? 's' : ''}`) : '';
       if (title) title.textContent = 'P2P Link';
-      tile.title = 'Inex Drop · P2P (click to open)';
+      tile.title = 'Issei Drop · P2P (click to open)';
     }
     if (deckTile) deckTile.classList.toggle('active', count > 0);
     if (deckSub) deckSub.textContent = p2pText;
@@ -88,15 +88,15 @@ export function updateDropTile(options: DropTileOptions = {}): void {
       tile.classList.toggle('offer', !!currentOffer);
       if (sub) sub.textContent = qsText;
       if (cap) cap.textContent = currentOffer ? 'Tap to accept' : '';
-      if (title) title.textContent = 'Inex Drop';
-      tile.title = currentOffer ? 'File incoming · Click to accept' : 'Inex Drop · Quick Share (click to turn on / off)';
+      if (title) title.textContent = 'Issei Drop';
+      tile.title = currentOffer ? 'File incoming · Click to accept' : 'Issei Drop · Quick Share (click to turn on / off)';
     }
     if (deckTile) {
       deckTile.classList.toggle('active', dropActive || !!currentOffer);
       deckTile.classList.toggle('offer', !!currentOffer);
     }
     if (deckSub) deckSub.textContent = qsText;
-    if (deckTitle) deckTitle.textContent = 'Inex Drop';
+    if (deckTitle) deckTitle.textContent = 'Issei Drop';
   }
 }
 
@@ -115,7 +115,7 @@ export function updateTrayShareButton(): void {
       svg.replaceWith(n);
     }
   }
-  btn.title = p2p ? 'Inex Drop · P2P' : 'Inex Drop · Quick Share';
+  btn.title = p2p ? 'Issei Drop · P2P' : 'Issei Drop · Quick Share';
 }
 
 export function syncDropRail(viewId: string): void {

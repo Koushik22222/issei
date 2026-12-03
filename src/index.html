@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>Inex Island</title>
+  <title>Issei</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Lexend:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Doto:wght@400;800&family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
@@ -14,10 +14,10 @@
 <body>
   <div id="island" class="island state-compact intro-pre" data-mode="smart" data-menu="transparent">
 
-    <!-- Side rail inside Inex Drop: slide up / down (or click) to pick Quick Share or P2P -->
+    <!-- Side rail inside Issei Drop: slide up / down (or click) to pick Quick Share or P2P -->
     <div id="drop-rail" class="drop-rail">
       <i class="drop-rail-ind"></i>
-      <button id="rail-qs" class="rail-btn on" title="Inex Drop (Quick Share)">
+      <button id="rail-qs" class="rail-btn on" title="Issei Drop (Quick Share)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
       </button>
       <button id="rail-p2p" class="rail-btn" title="P2P">
@@ -191,9 +191,9 @@
         <div id="tile-drop" class="ctrl-tile">
           <svg class="ico ico-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
           <svg class="ico ico-p2p ico-p2p-alt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="3" width="9" height="7" rx="1.5"/><path d="M4 13h4"/><rect x="13.5" y="12" width="9" height="7" rx="1.5"/><path d="M16 22h4"/><path d="M12 6.5h4.5V10"/><path d="M12 17.5H7.5V14"/></svg>
-          <small id="tile-drop-sub" class="sr">Off</small><span id="tile-drop-title" class="sr">Inex Drop</span>
+          <small id="tile-drop-sub" class="sr">Off</small><span id="tile-drop-title" class="sr">Issei Drop</span>
           <em id="drop-cap" class="cap"></em>
-          <button class="chev" title="Inex Drop"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>
+          <button class="chev" title="Issei Drop"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></button>
           <i class="ring"></i>
         </div>
 
@@ -335,8 +335,8 @@
               </button>
               <button id="deck-tile-drop" class="mx-tile" data-tile="drop">
                 <span class="mx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
-                <span class="mx-txt"><b>Inex Drop</b><small id="deck-drop-sub">Off</small></span>
-                <span class="mx-tile-chev" title="Inex Drop options"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
+                <span class="mx-txt"><b>Issei Drop</b><small id="deck-drop-sub">Off</small></span>
+                <span class="mx-tile-chev" title="Issei Drop options"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span>
               </button>
               <button id="deck-tile-mic" class="mx-tile" data-tile="mic" title="Mute / unmute microphone">
                 <span class="mx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line class="mx-mic-slash" x1="3" y1="3" x2="21" y2="21"/></svg></span>
@@ -535,9 +535,9 @@
 
     <!-- ==================== 6B. Control Deck: TRAY + INEX DROP (two panels) ==================== -->
     <div id="view-tray-deck" class="view">
-      <div id="mt-drop" class="mt-panel mt-drop" data-drop-target="drop" title="Send to Inex Drop">
+      <div id="mt-drop" class="mt-panel mt-drop" data-drop-target="drop" title="Send to Issei Drop">
         <svg class="mt-ico" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-        <b>Inex Drop</b>
+        <b>Issei Drop</b>
         <small id="mt-drop-sub">Send to phone</small>
       </div>
       <div id="mt-tray" class="mt-panel mt-tray" data-drop-target="tray">
@@ -570,9 +570,9 @@
       </div>
 
       <div class="tray-share-actions">
-        <button id="btn-tray-inexdrop" class="share-action-btn" title="Inex Drop">
+        <button id="btn-tray-inexdrop" class="share-action-btn" title="Issei Drop">
           <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path d="M12 2v10M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-          <span>Inex Drop</span>
+          <span>Issei Drop</span>
         </button>
       </div>
     </div>
@@ -616,7 +616,7 @@
             <span class="radar"></span>
             <span id="qs-scan-text">Pick files to find nearby devices</span>
           </div>
-          <label class="ios-switch" title="Toggle Inex Drop">
+          <label class="ios-switch" title="Toggle Issei Drop">
             <input type="checkbox" id="qs-master-toggle" />
             <span class="slider"></span>
           </label>
@@ -637,7 +637,7 @@
           <!-- One slim line: who we are + open Downloads -->
           <div class="qs-status-line">
             <span class="dot pulse"></span>
-            <span class="qs-status-text">Visible as <b id="qs-my-name">Inex Island PC</b></span>
+            <span class="qs-status-text">Visible as <b id="qs-my-name">Issei PC</b></span>
             <button id="btn-qs-open-downloads" class="qs-mini-ico" title="Saved to Downloads (click to open)">
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </button>

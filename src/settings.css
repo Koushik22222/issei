@@ -1,48 +1,49 @@
-/* Inex Island – Settings window (frosted glass, fluent acrylic style) */
+/* Issei – Settings window (frosted glass, cyber-obsidian acrylic style) */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100vw;height:100vh;overflow:hidden;background:transparent;
   font-family:"Segoe UI",Roboto,"Inter",system-ui,sans-serif;
   user-select:none;-webkit-user-select:none}
 
 .win{
-  --win:#f2f2f5;
-  --card:rgba(255,255,255,.66);
+  --win:#f2f4f8;
+  --card:rgba(255,255,255,.70);
   --line:rgba(0,0,0,.07);
   --tx:#1c1c1e;--dim:#5f5f66;--faint:#85858c;
   --field:rgba(0,0,0,.06);
   --track:rgba(0,0,0,.16);
-  --ac:#2db8a6;
-  --segon:rgba(255,255,255,.9);
-  --menu:rgba(248,248,252,.92);
-  --sel:rgba(255,255,255,.80);
-  --hov:rgba(255,255,255,.40);
-  --pv:rgba(255,255,255,.34);
+  --ac:#0ea5e9;
+  --segon:rgba(255,255,255,.92);
+  --menu:rgba(248,250,255,.94);
+  --sel:rgba(255,255,255,.84);
+  --hov:rgba(255,255,255,.45);
+  --pv:rgba(255,255,255,.38);
   position:absolute;inset:0;display:flex;flex-direction:column;
   background:var(--win);
-  background-image:linear-gradient(135deg,rgba(255,170,120,.22) 0%,rgba(255,255,255,0) 40%,rgba(255,110,160,.12) 100%);
-  border:.5px solid rgba(255,255,255,.7);
+  background-image:linear-gradient(135deg,rgba(56,189,248,.18) 0%,rgba(255,255,255,0) 42%,rgba(129,140,248,.15) 100%);
+  border:.5px solid rgba(255,255,255,.72);
   border-radius:8px;color:var(--tx);font-size:13px;overflow:hidden;
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45),0 0 0 .5px rgba(0,0,0,.12),0 24px 60px rgba(0,0,0,.28);
 }
 .win[data-t="dark"]{
-  --win:#1d1d23;
-  --card:rgba(255,255,255,.08);
+  --win:#151822;
+  --card:rgba(255,255,255,.075);
   --line:rgba(255,255,255,.09);
-  --tx:#f5f5f7;--dim:#b0b0b6;--faint:#8e8e93;
-  --field:rgba(255,255,255,.10);--track:rgba(255,255,255,.22);
-  --segon:rgba(255,255,255,.22);--menu:rgba(36,36,44,.92);
-  --sel:rgba(255,255,255,.16);--hov:rgba(255,255,255,.07);--pv:rgba(0,0,0,.22);
-  border-color:rgba(255,255,255,.14);
-  background-image:linear-gradient(135deg,rgba(110,130,255,.14) 0%,rgba(255,255,255,0) 42%,rgba(255,110,170,.10) 100%);
+  --tx:#f5f5f7;--dim:#b0b4c0;--faint:#8a90a2;
+  --field:rgba(255,255,255,.09);--track:rgba(255,255,255,.22);
+  --segon:rgba(255,255,255,.20);--menu:rgba(26,30,44,.94);
+  --sel:rgba(56,189,248,.15);--hov:rgba(255,255,255,.07);--pv:rgba(6,9,18,.30);
+  border-color:rgba(56,189,248,.22);
+  background-image:linear-gradient(135deg,rgba(56,189,248,.15) 0%,rgba(255,255,255,0) 44%,rgba(129,140,248,.14) 100%);
 }
-.win[data-t="dark"] .nv.on{box-shadow:0 0 0 .5px rgba(255,255,255,.12)}
+.win[data-t="dark"] .nv.on{box-shadow:0 0 0 .5px rgba(56,189,248,.32)}
 
 /* Titlebar */
 .tb{position:relative;height:46px;flex:none;display:flex;align-items:center;justify-content:center;cursor:grab}
 .tb:active{cursor:grabbing}
 .tb .brand{position:absolute;left:18px;top:0;height:46px;display:flex;align-items:center;gap:8px;font-size:13px}
-.tb .brand img{width:30px;height:30px;object-fit:contain;border-radius:8px}
-.tb .brand b{font-weight:600}
+.tb .brand img{width:28px;height:28px;object-fit:contain;border-radius:7px}
+.tb .brand b{font-weight:600;letter-spacing:-.01em}
+.tb .brand-badge{font-size:9.5px;font-weight:600;padding:1.5px 6px;border-radius:999px;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);border:.5px solid color-mix(in srgb,var(--ac) 35%,transparent);letter-spacing:.02em}
 .tb .x{position:absolute;right:14px;top:11px;width:26px;height:24px;border-radius:7px;display:grid;place-items:center;cursor:pointer;font-size:15px;color:var(--dim);transition:background .12s,color .12s}
 .tb .x:hover{background:#ff453a;color:#fff}
 .tb .l{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
@@ -86,7 +87,7 @@ html,body{width:100vw;height:100vh;overflow:hidden;background:transparent;
   border-radius:0 0 13px 13px;font-variant-numeric:tabular-nums;transition:all .2s;white-space:nowrap;flex:none}
 .pill.attached{border-radius:0 0 5px 5px}
 .pill.curved{border-radius:0 0 13px 13px}
-.pill.floating{margin-top:7px;border-radius:18px;border:1px solid #2c2c30}
+.pill.floating{margin-top:7px;border-radius:18px;border:1px solid rgba(56,189,248,.42);box-shadow:0 4px 14px rgba(56,189,248,.16)}
 .pill.sp{justify-content:space-between;padding:0 12px}
 .pill.hud{height:40px;padding:0 13px 0 10px;justify-content:space-between}
 .pill.floating.hud{height:37px;border-radius:19px}

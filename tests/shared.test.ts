@@ -57,13 +57,15 @@ describe('shared settings and theme helpers', () => {
 
   it('persists settings and validates stored alarms', () => {
     const custom = structuredClone(DEFAULTS);
-    custom.share.deviceName = 'Inex-PC';
+    expect(custom.notch.style).toBe('floating');
+    expect(custom.appearance.notchColor).toBe('#070a14');
+    custom.share.deviceName = 'Issei-PC';
     save(custom);
-    expect(load().share.deviceName).toBe('Inex-PC');
-    expect(localStorage.getItem('island_pc_name')).toBe('Inex-PC');
+    expect(load().share.deviceName).toBe('Issei-PC');
+    expect(localStorage.getItem('island_pc_name')).toBe('Issei-PC');
 
     localStorage.setItem(
-      'inex.alarms.v1',
+      'issei.alarms.v1',
       JSON.stringify([
         { id: 'ok', h: 6, m: 30, on: true, daily: true },
         { id: 'bad-hour', h: 25, m: 0, on: true },

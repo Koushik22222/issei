@@ -169,7 +169,7 @@ export function syncWeatherTimer(): void {
   }
 }
 
-const WELCOME_KEY = 'inex.welcome.done';
+const WELCOME_KEY = 'issei.welcome.done';
 
 export function welcomeShouldRun(): boolean {
   try {
@@ -206,7 +206,7 @@ export function welcomeRun(done: () => void): void {
         console.warn('[startup] localStorage err:', err);
       }
       if (!island) { done(); return; }
-      glyph.innerHTML = '<span class="welcome-text">Welcome</span>';
+      glyph.innerHTML = '<span class="welcome-text issei-welcome">Issei</span>';
       box.classList.remove('hidden');
       island.classList.remove('intro-pre');
       void island.offsetWidth;

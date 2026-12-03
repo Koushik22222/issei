@@ -1,0 +1,21 @@
+Issei — Windows Dynamic Island & Control Center
+Copyright (c) 2026 Koushik22222 (https://github.com/Koushik22222)
+
+This program is a modified version based on Inex Island
+(https://github.com/inrwxyz/inex-island) by @inrwxyz.
+
+License:
+  GNU General Public License v3.0 or later (GPL-3.0-or-later)
+  See the LICENSE file in this repository for the full license text.
+
+Summary of Modifications (2026-12-04):
+  - Rebranded application as "Issei" (identifier: com.issei.island, binary: issei.exe).
+  - Created custom Issei logo and Windows icon set.
+  - Added cyber-obsidian floating pill styling, cyan-indigo Settings acrylic theme,
+    and "Issei" welcome animation.
+  - Isolated local app data directory (%LOCALAPPDATA%\com.issei.island),
+    localStorage keys, single-instance guard port (49872), autostart entry,
+    and Quick Share firewall rules.
+  - Updated About page, README, and GitHub Actions release workflow for Issei,
+    and disabled upstream Inex Island auto-updater.
+  - Vendored tauri-winres with an apostrophe path-escaping fix for Windows RC builds.

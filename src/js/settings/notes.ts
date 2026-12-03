@@ -210,7 +210,7 @@ export async function renderNotesTab(): Promise<void> {
   }
 
   const shortcutShown = S.notes?.shortcut || st.config.shortcut || 'Ctrl+Alt+N';
-  const dirShown = st.config.dir || st.config.default_dir || '%LOCALAPPDATA%\\com.inex.island\\notes';
+  const dirShown = st.config.dir || st.config.default_dir || '%LOCALAPPDATA%\\com.issei.island\\notes';
   const items = st.summaries;
 
   pg.innerHTML = `

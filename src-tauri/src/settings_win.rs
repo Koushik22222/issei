@@ -18,7 +18,7 @@ pub fn show_settings_window(app: &AppHandle) {
         "settings",
         WebviewUrl::App("settings.html".into()),
     )
-    .title("Inex Island Settings")
+    .title("Issei Settings")
     .inner_size(980.0, 680.0)
     .center()
     .decorations(false)
@@ -93,7 +93,7 @@ const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(target_os = "windows")]
 const APPROVED_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 #[cfg(target_os = "windows")]
-const AUTOSTART_NAME: &str = "Inex Island";
+const AUTOSTART_NAME: &str = "Issei";
 
 // The exe that should start at login. A dev build (target\debug) can not start alone, so for
 // dev the real release exe (made by `npm run build`) is used instead.
@@ -105,7 +105,7 @@ fn autostart_exe() -> Option<String> {
         let rel = cur
             .parent()
             .and_then(|d| d.parent())
-            .map(|t| t.join("release").join("inex-island.exe"))?;
+            .map(|t| t.join("release").join("issei.exe"))?;
         if rel.exists() {
             return Some(rel.to_string_lossy().to_string());
         }

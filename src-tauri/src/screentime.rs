@@ -1238,6 +1238,7 @@ mod tests {
         assert_eq!(track_name(r"C:\Users\Demo\AppData\Local\Temp\au_.tmp"), None);
         assert_eq!(track_name(r"C:\Users\Demo\AppData\Local\Temp\nsq12.exe"), None);
         assert_eq!(track_name(r"C:\Users\Demo\Downloads\Inex Island_1.2.1_x64-setup.exe"), None);
+        assert_eq!(track_name(r"C:\Users\Demo\Downloads\Issei_1.2.3_x64-setup.exe"), None);
         assert_eq!(track_name(r"C:\Program Files\App\unins000.exe"), None);
         assert_eq!(
             track_name(r"C:\Users\Demo\AppData\Roaming\Spotify\Spotify.exe"),

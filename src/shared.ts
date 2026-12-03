@@ -2,20 +2,20 @@
 // Saved in localStorage (same origin for both windows) and broadcast through Tauri.
 import type { ActionTileDef, AlarmItem, InexSettings } from './types/models.js';
 
-export const KEY = 'inex.settings.v1';
+export const KEY = 'issei.settings.v1';
 
 export const DEFAULTS: InexSettings = {
   general: { launchAtLogin: true, hour24: false, autoUpdate: false, lowBatteryAlert: false, lowBattery: 20, chargeToast: false, lockToast: true, copyToast: false, settingsTheme: 'system' },
   appearance: {
     menuLayout: 'deck',
-    notchColor: '#030305', notchOpacity: 100, notchBorderColor: '#000000', notchBorderOpacity: 0, cornerRadius: 8,
+    notchColor: '#070a14', notchOpacity: 100, notchBorderColor: '#38bdf8', notchBorderOpacity: 28, cornerRadius: 8,
     menuStyle: 'color',
     themeStyle: 'default',
-    borderColor: '#000000', borderOpacity: 0,
+    borderColor: '#38bdf8', borderOpacity: 24,
     fontStyle: 'mono', scale: 125, animations: true
   },
   notch: {
-    mode: 'smart', style: 'curved', compactContent: 'clock', musicMode: true, compactMode: true, mediaCard: 'glass', compactGlow: true,
+    mode: 'smart', style: 'floating', compactContent: 'clock', musicMode: true, compactMode: true, mediaCard: 'glass', compactGlow: true,
     calendarTimer: true, timerSound: true, eqSync: true, eqSensitivity: 100
   },
   sounds: {
@@ -63,9 +63,9 @@ export const ALL_ACTION_TILES: Record<string, ActionTileDef> = {
   timer: { id: 'timer', label: 'Focus Timer', desc: 'Productivity split timer', icon: 'clock' },
   clipboard: { id: 'clipboard', label: 'Clipboard', desc: 'Recent copied snippets & history', icon: 'clipboard' },
   lock: { id: 'lock', label: 'Lock PC', desc: 'Instantly lock Windows session', icon: 'lock' },
-  settings: { id: 'settings', label: 'Settings', desc: 'Open Inex Island settings', icon: 'gear' },
+  settings: { id: 'settings', label: 'Settings', desc: 'Open Issei settings', icon: 'gear' },
   calc: { id: 'calc', label: 'Calculator', desc: 'Windows Calculator tool', icon: 'calc' },
-  restart: { id: 'restart', label: 'Restart Island', desc: 'Restart Inex Island engine', icon: 'refresh' },
+  restart: { id: 'restart', label: 'Restart Issei', desc: 'Restart Issei engine', icon: 'refresh' },
   notepad: { id: 'notepad', label: 'Quick Notes', desc: 'Floating note editor', icon: 'clipboard' }
 };
 
@@ -205,7 +205,7 @@ export function subscribe(cb: (settings: InexSettings) => void): void {
   register();
 }
 
-export const ALARM_KEY = 'inex.alarms.v1';
+export const ALARM_KEY = 'issei.alarms.v1';
 export const MAX_ALARMS = 12;
 
 export function loadAlarms(): AlarmItem[] {

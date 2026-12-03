@@ -247,7 +247,7 @@ fn hook_session(
 #[cfg(target_os = "windows")]
 fn is_self_media_session(s: &windows::Media::Control::GlobalSystemMediaTransportControlsSession) -> bool {
     let raw = s.SourceAppUserModelId().map(|x| x.to_string()).unwrap_or_default().to_ascii_lowercase();
-    raw.contains("inex") || raw.contains("island") || raw.contains("tauri")
+    raw.contains("issei") || raw.contains("inex") || raw.contains("island") || raw.contains("tauri")
 }
 
 #[cfg(target_os = "windows")]

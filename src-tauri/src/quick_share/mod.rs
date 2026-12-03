@@ -24,15 +24,15 @@ pub fn ensure_firewall() {
     if let Ok(exe) = std::env::current_exe() {
         let exe_str = exe.to_string_lossy().to_string();
         let _ = std::process::Command::new("netsh")
-            .args(["advfirewall", "firewall", "add", "rule", "name=InexIsland QuickShare", "dir=in", "action=allow", &format!("program={}", exe_str), "enable=yes", "profile=any"])
+            .args(["advfirewall", "firewall", "add", "rule", "name=Issei QuickShare", "dir=in", "action=allow", &format!("program={}", exe_str), "enable=yes", "profile=any"])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn();
         let _ = std::process::Command::new("netsh")
-            .args(["advfirewall", "firewall", "add", "rule", "name=InexIsland QuickShare Port 52345", "dir=in", "action=allow", "protocol=TCP", "localport=52345", "enable=yes", "profile=any"])
+            .args(["advfirewall", "firewall", "add", "rule", "name=Issei QuickShare Port 52345", "dir=in", "action=allow", "protocol=TCP", "localport=52345", "enable=yes", "profile=any"])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn();
         let _ = std::process::Command::new("netsh")
-            .args(["advfirewall", "firewall", "add", "rule", "name=InexIsland QuickShare Port 5353", "dir=in", "action=allow", "protocol=UDP", "localport=5353", "enable=yes", "profile=any"])
+            .args(["advfirewall", "firewall", "add", "rule", "name=Issei QuickShare Port 5353", "dir=in", "action=allow", "protocol=UDP", "localport=5353", "enable=yes", "profile=any"])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn();
     }

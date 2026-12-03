@@ -169,9 +169,9 @@ export const ACTION_TILE_TITLES: Record<string, string> = {
   settings: 'Open Settings',
   alarm: 'Alarm',
   calc: 'Calculator',
-  restart: 'Restart Inex Island',
+  restart: 'Restart Issei',
   notepad: 'Quick Notes',
-  drop: 'Inex Drop'
+  drop: 'Issei Drop'
 };
 
 export function syncMicQuickUi(m: boolean | null | undefined): void {
@@ -556,11 +556,11 @@ export function openDeckSub(viewId: string, title?: string, from?: string): void
   syncDropRail(viewId);
 }
 
-// Inex Drop (Quick Share / P2P) inside the deck menu's right-hand panel; the side rail swaps between the two.
+// Issei Drop (Quick Share / P2P) inside the deck menu's right-hand panel; the side rail swaps between the two.
 function openDeckDropPanel(mode?: string): void {
   if (appState.currentView !== 'view-control-deck' && typeof window.openControlMenu === 'function') window.openControlMenu();
   if (mode === 'p2p') openDeckSub('view-p2p', 'P2P');
-  else openDeckSub('view-inexdrop', 'Inex Drop');
+  else openDeckSub('view-inexdrop', 'Issei Drop');
 }
 
 export function initControls(): void {

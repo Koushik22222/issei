@@ -65,7 +65,7 @@ function marketRow(label: string, path: string): string {
 }
 
 function notchPage(): string {
-  const notchStyle = S.notch?.style || 'curved';
+  const notchStyle = S.notch?.style || 'floating';
   const compOn = !!(getPath(S, 'animations.enabled', false) && getPath(S, 'companion.enabled', false));
   const compactOpts: OptionTuple[] = [
     ['clock', 'Time'],
@@ -95,7 +95,7 @@ function notchPage(): string {
     ])}
     <div class="lb">Island colour</div>
     ${card([
-      row('Colour', '', `<input type="color" id="notchColorPicker" value="${S.appearance?.notchColor || '#030305'}" style="cursor:pointer;border:0;background:none;width:30px;height:24px;">`),
+      row('Colour', '', `<input type="color" id="notchColorPicker" value="${S.appearance?.notchColor || '#070a14'}" style="cursor:pointer;border:0;background:none;width:30px;height:24px;">`),
       row('Opacity', '', sl('appearance.notchOpacity', 20, 100, '%', 100))
     ])}
   `;
@@ -301,7 +301,6 @@ function systemPage(): string {
     <div class="lb">Startup</div>
     ${card([
       row('Launch at login', '', sw('general.launchAtLogin', true)),
-      row('Auto update', '', sw('general.autoUpdate', false)),
       row('24-hour time', '', sw('general.hour24', false))
     ])}
     <div class="lb">Backup</div>
@@ -318,27 +317,26 @@ function aboutPage(): string {
     <div class="ab-hero">
       <div class="ab-logo"><img src="logo.png" alt="" /></div>
       <div class="ab-meta">
-        <div class="ab-name">Inex Island</div>
-        <div class="ab-tag">A Dynamic Island and control center for Windows</div>
+        <div class="ab-name">Issei</div>
+        <div class="ab-tag">Personal Dynamic Island and control center for Windows</div>
         <div class="ab-chips">
-          <span class="ab-chip v" id="about-ver-text">Version 1.2.2</span>
+          <span class="ab-chip v" id="about-ver-text">Version 1.2.3</span>
+          <span class="ab-chip">Personal Edition</span>
           <span class="ab-chip">Tauri 2</span>
           <span class="ab-chip">Rust</span>
           <span class="ab-chip">GPLv3</span>
         </div>
       </div>
-      <button class="btn" id="btn-check-update" type="button">Check for updates</button>
     </div>
     <div class="gp">
-      <div class="rw lk" data-url="https://github.com/inrwxyz"><span class="ic" style="background:#24292f"><i class="ti ti-brand-github" aria-hidden="true"></i></span><div class="t">Developer</div><span class="val">Inexorion</span><i class="ti ti-arrow-up-right go" aria-hidden="true"></i></div>
-      <div class="rw lk" data-url="https://github.com/inrwxyz/inex-island/issues"><span class="ic" style="background:#ff9f0a"><i class="ti ti-bug" aria-hidden="true"></i></span><div class="t">Report a bug or suggest a feature</div><i class="ti ti-arrow-up-right go" aria-hidden="true"></i></div>
-      <div class="rw lk" data-url="https://github.com/inrwxyz/inex-island/releases"><span class="ic" style="background:#30b0c7"><i class="ti ti-download" aria-hidden="true"></i></span><div class="t">Releases and changelog</div><i class="ti ti-arrow-up-right go" aria-hidden="true"></i></div>
-      <div class="rw lk" data-url="https://www.gnu.org/licenses/gpl-3.0.html"><span class="ic" style="background:#8e8e93"><i class="ti ti-scale" aria-hidden="true"></i></span><div class="t">License</div><span class="val">GPL-3.0</span></div>
+      <div class="rw lk" data-url="https://github.com/users/Koushik22222/projects/1"><span class="ic" style="background:#0ea5e9"><i class="ti ti-brand-github" aria-hidden="true"></i></span><div class="t">Developer &amp; Project</div><span class="val">Koushik22222</span><i class="ti ti-arrow-up-right go" aria-hidden="true"></i></div>
+      <div class="rw lk" data-url="https://github.com/Koushik22222"><span class="ic" style="background:#24292f"><i class="ti ti-code" aria-hidden="true"></i></span><div class="t">GitHub Profile</div><span class="val">github.com/Koushik22222</span><i class="ti ti-arrow-up-right go" aria-hidden="true"></i></div>
+      <div class="rw lk" data-url="https://www.gnu.org/licenses/gpl-3.0.html"><span class="ic" style="background:#8e8e93"><i class="ti ti-scale" aria-hidden="true"></i></span><div class="t">License</div><span class="val">GPL-3.0</span><i class="ti ti-arrow-up-right go" aria-hidden="true"></i></div>
     </div>
     <div class="ab-spacer"></div>
     <div class="ab-note">
-      <p>Inex Island started as a small idea: give Windows the same life that the notch gives a phone. Thank you for trying it. If something breaks or you want a feature, open an issue and I will read it.</p>
-      <div class="sg">Inexorion <i class="ti ti-heart" aria-hidden="true"></i></div>
+      <p>Issei is a personalized Windows Dynamic Island &amp; Control Center customized on top of the open-source Inex Island project under GPL-3.0.</p>
+      <div class="sg">Koushik22222 &middot; Issei <i class="ti ti-heart" aria-hidden="true"></i></div>
     </div>
   `;
 }
