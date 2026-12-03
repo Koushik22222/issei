@@ -13,7 +13,23 @@ Built with Tauri 2 and Rust — customized from [inrwxyz/inex-island](https://gi
 ![Version](https://img.shields.io/badge/version-1.2.3-brightgreen?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
 
+<br/><br/>
+
+<a href="https://github.com/Koushik22222/issei/releases/latest">
+  <img src="https://img.shields.io/badge/Download%20for%20Windows%20(x64)-Issei_1.2.3_x64--setup.exe-0ea5e9?style=for-the-badge&logo=windows" alt="Download Issei for Windows" />
+</a>
+
+[Direct Installer Download (.exe)](https://github.com/Koushik22222/issei/releases/latest/download/Issei_1.2.3_x64-setup.exe) · [All Releases](https://github.com/Koushik22222/issei/releases)
+
 </div>
+
+---
+
+## Download & Install (Windows 10 / 11)
+
+1. Go to [**Releases**](https://github.com/Koushik22222/issei/releases/latest) or click [**Download `Issei_1.2.3_x64-setup.exe`**](https://github.com/Koushik22222/issei/releases/latest/download/Issei_1.2.3_x64-setup.exe).
+2. Run the setup `.exe` file (if Windows SmartScreen shows an unknown publisher prompt, click **More info → Run anyway**).
+3. Launch **Issei** from the Start Menu or Desktop shortcut.
 
 ---
 
